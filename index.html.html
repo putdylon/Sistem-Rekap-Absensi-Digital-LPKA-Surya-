@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Rekap Absensi — LPKA Kelas II Sungai Raya v1.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --blue:#003580;--blue-vivid:#0051c8;--blue-light:#e8f0fe;
+  --gold:#f1bf60;--gold-light:#fdf3d8;
+  --green:#16a34a;--green-bg:#dcfce7;
+  --red:#dc2626;--red-bg:#fee2e2;
+  --orange:#d97706;--orange-bg:#fef3c7;
+  --purple:#7c3aed;--purple-bg:#ede9fe;
+  --teal:#0891b2;--teal-bg:#cffafe;
+  --gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;
+  --gray-300:#cbd5e1;--gray-400:#94a3b8;--gray-500:#64748b;
+  --gray-700:#334155;--gray-900:#0f172a;--white:#ffffff;
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.08);
+  --shadow-lg:0 12px 40px rgba(0,0,0,0.12);
+  --radius:12px;
+  --sidebar-w:260px;
+  --topbar-h:58px;
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--gray-50);color:var(--gray-900);min-height:100vh;display:flex;flex-direction:column;}
+
+/* ═══════════════════════
+   LOGIN PAGE
+═══════════════════════ */
+#loginPage{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,#001a4d 0%,#003580 55%,#0051c8 100%);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+#loginPage::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 20%,rgba(241,191,96,0.12) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 80%,rgba(0,81,200,0.3) 0%,transparent 50%);
+}
+.login-card{
+  position:relative;
+  background:rgba(255,255,255,0.97);
+  border-radius:20px;padding:44px 40px;
+  width:100%;max-width:420px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.35);
+}
+.login-logo{
+  width:70px;height:70px;border-radius:50%;
+  background:linear-gradient(135deg,#001a4d,#003580);
+  display:flex;align-items:center;justify-content:center;
+  font-size:26px;font-weight:800;color:var(--gold);
+  margin:0 auto 20px;box-shadow:0 8px 24px rgba(0,53,128,0.3);
+}
+.login-title{text-align:center;margin-bottom:6px;}
+.login-title h1{font-size:19px;font-weight:800;color:var(--gray-900);}
+.login-title p{font-size:12px;color:var(--gray-500);margin-top:4px;line-height:1.5;}
+.login-divider{height:1px;background:var(--gray-200);margin:22px 0;}
+.login-label{display:block;font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;}
+.login-input{
+  width:100%;padding:12px 16px;border:1.5px solid var(--gray-200);border-radius:10px;
+  font-size:14px;font-family:inherit;background:white;color:var(--gray-900);
+  transition:border-color .2s,box-shadow .2s;margin-bottom:14px;
+}
+.login-input:focus{outline:none;border-color:var(--blue-vivid);box-shadow:0 0 0 3px rgba(0,81,200,0.1);}
+.login-btn{
+  width:100%;padding:13px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,#001a4d,#003580);
+  color:white;font-size:14px;font-weight:700;font-family:inherit;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+  box-shadow:0 4px 16px rgba(0,53,128,0.35);margin-top:4px;
+}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,53,128,0.45);}
+.login-btn:active{transform:translateY(0);}
+.login-error{display:none;background:var(--red-bg);color:var(--red);border:1px solid #fca5a5;
+  border-radius:8px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:14px;text-align:center;}
+.login-error.show{display:block;}
+.login-footer{text-align:center;margin-top:20px;font-size:11px;color:var(--gray-400);}
+.login-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--gold-light);border:1px solid rgba(241,191,96,.4);
+  border-radius:100px;padding:3px 12px;font-size:10px;font-weight:700;
+  color:#7c4700;margin-top:10px;
+}
+
+/* ═══════════════════════
+   TOPBAR
+═══════════════════════ */
+.topbar{
+  background:linear-gradient(135deg,#001a4d 0%,#003580 100%);
+  height:var(--topbar-h);padding:0 20px 0 0;
+  display:flex;align-items:center;
+  box-shadow:0 2px 16px rgba(0,0,0,0.28);
+  position:fixed;top:0;left:0;right:0;z-index:200;
+}
+.topbar-toggle{
+  width:var(--topbar-h);height:var(--topbar-h);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  cursor:pointer;border:none;background:none;color:white;font-size:20px;
+  transition:background .2s;
+}
+.topbar-toggle:hover{background:rgba(255,255,255,0.08);}
+.topbar-brand{display:flex;align-items:center;gap:12px;flex:1;min-width:0;}
+.topbar-logo{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),#f8d98c);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:14px;color:#001a4d;flex-shrink:0;
+}
+.topbar-title{color:white;font-size:14px;font-weight:700;line-height:1.25;}
+.topbar-title small{display:block;font-weight:400;font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:.4px;}
+.topbar-right{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.topbar-badge{
+  background:rgba(241,191,96,0.18);border:1px solid rgba(241,191,96,0.35);
+  border-radius:100px;padding:4px 14px;font-size:11px;font-weight:700;
+  color:var(--gold);letter-spacing:.5px;
+}
+.topbar-logout{
+  background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+  border-radius:8px;padding:5px 12px;font-size:11px;font-weight:700;
+  color:rgba(255,255,255,0.7);cursor:pointer;transition:background .2s;
+  font-family:inherit;letter-spacing:.3px;
+}
+.topbar-logout:hover{background:rgba(255,255,255,0.15);color:white;}
+
+/* ═══════════════════════
+   LAYOUT WRAPPER
+═══════════════════════ */
+.app-layout{display:flex;margin-top:var(--topbar-h);min-height:calc(100vh - var(--topbar-h));}
+
+/* ═══════════════════════
+   SIDEBAR
+═══════════════════════ */
+.sidebar{
+  width:var(--sidebar-w);
+  background:linear-gradient(180deg,#001a4d 0%,#002660 60%,#003580 100%);
+  flex-shrink:0;position:fixed;top:var(--topbar-h);left:0;
+  height:calc(100vh - var(--topbar-h));
+  overflow-y:auto;overflow-x:hidden;
+  z-index:150;
+  transition:transform .28s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-track{background:transparent;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:3px;}
+.sidebar.collapsed{transform:translateX(calc(-1 * var(--sidebar-w)));}
+
+.sidebar-header{padding:20px 18px 14px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.sidebar-header-label{font-size:10px;font-weight:700;color:rgba(255,255,255,0.35);letter-spacing:1.2px;text-transform:uppercase;}
+
+.nav-menu{padding:12px 10px;flex:1;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:10px;margin-bottom:4px;
+  cursor:pointer;transition:background .18s,transform .15s;
+  color:rgba(255,255,255,0.65);font-size:13px;font-weight:600;
+  user-select:none;
+}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.9);}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(241,191,96,0.18),rgba(241,191,96,0.08));
+  border:1px solid rgba(241,191,96,0.25);color:var(--gold);
+}
+.nav-item.active .nav-icon{color:var(--gold);}
+.nav-icon{font-size:18px;flex-shrink:0;width:22px;text-align:center;}
+.nav-label{flex:1;}
+.nav-badge{
+  background:var(--gold);color:#001a4d;
+  border-radius:100px;padding:1px 7px;font-size:10px;font-weight:800;
+}
+.nav-divider{height:1px;background:rgba(255,255,255,0.07);margin:8px 0;}
+
+.sidebar-footer{padding:14px 18px;border-top:1px solid rgba(255,255,255,0.08);}
+.sidebar-footer-text{font-size:10px;color:rgba(255,255,255,0.3);line-height:1.6;text-align:center;}
+
+/* ═══════════════════════
+   MAIN CONTENT
+═══════════════════════ */
+.main-content{
+  flex:1;margin-left:var(--sidebar-w);
+  padding:28px 32px 60px;
+  transition:margin-left .28s cubic-bezier(.4,0,.2,1);
+  min-width:0;
+}
+.main-content.full{margin-left:0;}
+.page-view{display:none;}
+.page-view.active{display:block;}
+
+/* ═══════════════════════
+   PAGE HEADER
+═══════════════════════ */
+.page-header{margin-bottom:26px;}
+.page-header h1{font-size:24px;font-weight:800;color:var(--gray-900);display:flex;align-items:center;gap:10px;}
+.page-header p{margin-top:6px;font-size:14px;color:var(--gray-500);line-height:1.6;}
+
+/* ═══════════════════════
+   CARD
+═══════════════════════ */
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--gray-200);
+  box-shadow:var(--shadow-sm);padding:24px;margin-bottom:18px;}
+.card-title{font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.card-title .icon{width:30px;height:30px;border-radius:8px;background:var(--blue-light);
+  display:flex;align-items:center;justify-content:center;font-size:14px;}
+
+/* ═══════════════════════
+   BERANDA
+═══════════════════════ */
+.beranda-hero{
+  background:linear-gradient(135deg,#001a4d 0%,#003580 60%,#0051c8 100%);
+  border-radius:var(--radius);padding:28px 32px;margin-bottom:20px;
+  display:flex;align-items:center;gap:24px;
+}
+.beranda-hero-logo{
+  width:72px;height:72px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),#f8d98c);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;font-weight:800;color:#001a4d;flex-shrink:0;
+}
+.beranda-hero-text h2{font-size:20px;font-weight:800;color:white;margin-bottom:4px;}
+.beranda-hero-text p{font-size:13px;color:rgba(255,255,255,0.65);line-height:1.5;}
+.beranda-hero-badge{margin-top:10px;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(241,191,96,0.2);border:1px solid rgba(241,191,96,0.3);border-radius:100px;
+  padding:4px 14px;font-size:11px;font-weight:700;color:var(--gold);}
+
+.rule-box{border:1px solid var(--gray-200);border-radius:10px;overflow:hidden;}
+.rule-row{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid var(--gray-100);transition:background .15s;}
+.rule-row:last-child{border-bottom:none;}
+.rule-row:hover{background:var(--gray-50);}
+.rule-badge{flex-shrink:0;font-size:10px;font-weight:700;padding:3px 10px;border-radius:100px;margin-top:1px;white-space:nowrap;}
+.rb-staf{background:var(--blue-light);color:var(--blue-vivid);}
+.rb-bankam-m{background:#fdf2ff;color:#9333ea;}
+.rb-bankam-l{background:var(--orange-bg);color:var(--orange);}
+.rb-jaga{background:var(--green-bg);color:var(--green);}
+.rb-param{background:var(--orange-bg);color:var(--orange);}
+.rb-jam{background:var(--teal-bg);color:var(--teal);}
+.rule-row .rule-text{font-size:13px;color:var(--gray-700);line-height:1.6;}
+
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px;}
+.info-card{background:var(--white);border:1px solid var(--gray-200);border-radius:10px;padding:16px;box-shadow:var(--shadow-sm);}
+.info-card .ic-icon{font-size:22px;margin-bottom:8px;}
+.info-card .ic-title{font-size:12px;font-weight:700;color:var(--gray-900);margin-bottom:4px;}
+.info-card .ic-desc{font-size:11px;color:var(--gray-500);line-height:1.5;}
+
+/* ═══════════════════════
+   DATA PEGAWAI
+═══════════════════════ */
+.emp-section-grid{display:grid;grid-template-columns:360px 1fr;gap:24px;align-items:start;}
+@media(max-width:900px){.emp-section-grid{grid-template-columns:1fr;}}
+
+.panel-header{background:linear-gradient(135deg,#001a4d,#003580);border-radius:var(--radius) var(--radius) 0 0;
+  padding:16px 20px;display:flex;align-items:center;gap:10px;}
+.panel-header h2{font-size:14px;font-weight:800;color:white;}
+.panel-header .ph-icon{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,0.12);
+  display:flex;align-items:center;justify-content:center;font-size:13px;}
+.panel-body{background:var(--white);border:1px solid var(--gray-200);border-top:none;
+  border-radius:0 0 var(--radius) var(--radius);box-shadow:var(--shadow-sm);}
+
+.add-emp-form{padding:16px;border-bottom:1px solid var(--gray-100);}
+.add-emp-form .form-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.form-label{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:block;}
+.form-input{width:100%;padding:9px 12px;border:1.5px solid var(--gray-200);border-radius:8px;
+  font-size:13px;font-family:inherit;background:white;color:var(--gray-900);transition:border-color .2s;}
+.form-input:focus{outline:none;border-color:var(--blue-vivid);background:#f8fbff;}
+.form-select{padding:9px 12px;border:1.5px solid var(--gray-200);border-radius:8px;
+  font-size:12px;font-family:inherit;background:white;color:var(--gray-700);flex:1;min-width:120px;cursor:pointer;}
+.form-select:focus{outline:none;border-color:var(--blue-vivid);}
+
+.emp-db-list{max-height:500px;overflow-y:auto;padding:8px;}
+.emp-db-list::-webkit-scrollbar{width:4px;}
+.emp-db-list::-webkit-scrollbar-track{background:var(--gray-100);border-radius:4px;}
+.emp-db-list::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:4px;}
+.emp-db-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;
+  border:1px solid var(--gray-100);margin-bottom:6px;background:var(--gray-50);transition:border-color .2s;}
+.emp-db-item:hover{border-color:var(--blue-light);}
+.emp-db-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue-light),var(--blue-vivid));
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--blue-vivid);flex-shrink:0;}
+.emp-db-info{flex:1;min-width:0;}
+.emp-db-name{font-size:12px;font-weight:700;color:var(--gray-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.emp-db-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;
+  padding:2px 8px;border-radius:100px;margin-top:2px;}
+.badge-staf{background:var(--blue-light);color:var(--blue-vivid);}
+.badge-bankam-malam{background:#fdf2ff;color:#9333ea;}
+.badge-bankam-libur{background:var(--orange-bg);color:var(--orange);}
+.badge-penjagaan{background:var(--green-bg);color:var(--green);}
+.emp-db-del{background:none;border:none;cursor:pointer;font-size:14px;color:var(--gray-400);padding:4px;
+  border-radius:5px;transition:color .2s,background .2s;flex-shrink:0;}
+.emp-db-del:hover{color:var(--red);background:var(--red-bg);}
+
+.db-empty{padding:28px 16px;text-align:center;color:var(--gray-400);font-size:13px;}
+.db-count{padding:8px 16px;font-size:11px;font-weight:700;color:var(--gray-500);
+  border-top:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;}
+.db-count .save-indicator{font-size:10px;color:var(--green);font-weight:600;display:flex;align-items:center;gap:4px;}
+
+.emp-stats-panel{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;}
+.emp-stats-header{background:linear-gradient(135deg,#001a4d,#003580);padding:14px 20px;display:flex;align-items:center;gap:10px;}
+.emp-stats-header h3{font-size:13px;font-weight:800;color:white;}
+.emp-stats-body{padding:18px;}
+.emp-stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;}
+.emp-stat-card{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:9px;padding:14px;text-align:center;}
+.emp-stat-card .esv{font-size:28px;font-weight:800;color:var(--blue-vivid);}
+.emp-stat-card .esl{font-size:11px;color:var(--gray-500);margin-top:2px;}
+.emp-stat-card.green .esv{color:var(--green);}
+.emp-stat-card.orange .esv{color:var(--orange);}
+.emp-stat-card.purple .esv{color:var(--purple);}
+
+/* ═══════════════════════
+   STEPS (REKAPITULASI)
+═══════════════════════ */
+.steps{display:flex;gap:0;margin-bottom:24px;background:var(--white);border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);overflow:hidden;border:1px solid var(--gray-200);}
+.step{flex:1;padding:14px 16px;display:flex;align-items:center;gap:10px;position:relative;}
+.step::after{content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:2px;height:60%;background:var(--gray-200);}
+.step:last-child::after{display:none;}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--gray-200);color:var(--gray-500);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;transition:.3s;}
+.step-info{font-size:12px;}
+.step-info strong{display:block;font-weight:700;color:var(--gray-700);}
+.step-info span{font-size:10px;color:var(--gray-500);}
+.step.active .step-num{background:var(--blue-vivid);color:white;}
+.step.active .step-info strong{color:var(--blue-vivid);}
+.step.done .step-num{background:var(--green);color:white;}
+.step.done .step-info strong{color:var(--green);}
+
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--gray-300);border-radius:var(--radius);padding:36px 28px;
+  text-align:center;cursor:pointer;transition:border-color .25s,background .25s;position:relative;}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--blue-vivid);background:var(--blue-light);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:40px;margin-bottom:12px;}
+.upload-title{font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:5px;}
+.upload-sub{font-size:13px;color:var(--gray-500);}
+.upload-hint{margin-top:10px;font-size:12px;color:var(--gray-400);background:var(--gray-100);
+  display:inline-block;padding:4px 14px;border-radius:100px;}
+
+.file-list{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+.file-item{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:10px;
+  padding:12px 14px;display:flex;align-items:center;gap:12px;animation:slideIn .25s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+.file-icon{font-size:20px;flex-shrink:0;}
+.file-info{flex:1;min-width:0;}
+.file-name{font-size:13px;font-weight:600;color:var(--gray-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.file-meta{font-size:11px;color:var(--gray-500);margin-top:2px;}
+.file-status{font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;}
+.file-status.pending{background:var(--blue-light);color:var(--blue-vivid);}
+
+.auto-match-box{margin-top:14px;background:#f0fdf4;border:1px solid #86efac;border-radius:9px;padding:12px 16px;font-size:12px;color:#166534;}
+.auto-match-box strong{display:block;font-weight:700;margin-bottom:4px;}
+
+.col-map-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px;}
+.col-map-item{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:10px 14px;font-size:12px;}
+.col-map-item strong{display:block;font-weight:700;color:var(--gray-900);margin-bottom:2px;}
+.detected{color:var(--green);font-weight:600;}
+.not-detected{color:var(--red);font-weight:600;}
+.preview-table-wrap{overflow-x:auto;max-height:200px;border-radius:8px;border:1px solid var(--gray-200);margin-top:12px;}
+.preview-table{border-collapse:collapse;width:100%;font-size:11px;}
+.preview-table th{background:var(--gray-100);padding:7px 10px;text-align:left;font-size:11px;font-weight:700;
+  color:var(--gray-700);border-bottom:1px solid var(--gray-200);position:sticky;top:0;white-space:nowrap;}
+.preview-table td{padding:6px 10px;border-bottom:1px solid var(--gray-100);color:var(--gray-700);white-space:nowrap;}
+
+/* CONFIRM STEP */
+.confirm-row{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:10px;
+  padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+.confirm-row.auto-matched{border-color:#86efac;background:#f0fdf4;}
+.type-select{padding:6px 10px;border:1.5px solid var(--gray-200);border-radius:7px;font-size:12px;
+  font-family:inherit;cursor:pointer;background:white;}
+.type-select:focus{outline:none;border-color:var(--blue-vivid);}
+.type-select.staf-biasa{border-color:#93c5fd;color:var(--blue-vivid);background:#eff6ff;}
+.type-select.bankam-malam{border-color:#d8b4fe;color:#9333ea;background:#fdf2ff;}
+.type-select.bankam-libur{border-color:#fed7aa;color:var(--orange);background:var(--orange-bg);}
+.type-select.penjagaan{border-color:#86efac;color:var(--green);background:var(--green-bg);}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;}
+.cal-day-header{text-align:center;font-size:11px;font-weight:700;color:var(--gray-500);padding:4px 0;}
+.cal-day-header.weekend{color:var(--red);}
+.cal-cell{border-radius:8px;padding:7px 4px;text-align:center;cursor:pointer;
+  border:1.5px solid var(--gray-200);background:var(--white);
+  font-size:13px;font-weight:700;color:var(--gray-700);
+  transition:all .18s;user-select:none;min-height:38px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+.cal-cell:hover{border-color:var(--blue-vivid);background:var(--blue-light);color:var(--blue-vivid);}
+.cal-cell.libur{background:#fee2e2;border-color:#fca5a5;color:var(--red);}
+.cal-cell.libur:hover{background:#fecaca;border-color:var(--red);}
+.cal-cell.auto-libur{background:#fef3c7;border-color:#fcd34d;color:#b45309;}
+.cal-cell.empty{background:transparent;border-color:transparent;cursor:default;}
+.cal-cell.empty:hover{background:transparent;border-color:transparent;}
+.cal-day-num{font-size:13px;font-weight:800;line-height:1;}
+.cal-day-sub{font-size:9px;font-weight:600;opacity:.7;}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;background:var(--gray-50);border-radius:8px;border:1px solid var(--gray-200);}
+.cal-legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gray-700);}
+.cal-legend-dot{width:16px;height:16px;border-radius:4px;border:1.5px solid;}
+.cal-legend-dot.kerja{background:var(--white);border-color:var(--gray-200);}
+.cal-legend-dot.libur-manual{background:#fee2e2;border-color:#fca5a5;}
+.cal-legend-dot.auto-l{background:#fef3c7;border-color:#fcd34d;}
+.cal-header-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;}
+.days-override-box{display:flex;align-items:center;gap:10px;background:var(--gold-light);border:1px solid rgba(241,191,96,.5);border-radius:9px;padding:8px 14px;}
+.days-override-box label{font-size:13px;font-weight:700;color:#7c4700;}
+.days-override-box input{width:60px;padding:5px 8px;border:1.5px solid #f1bf60;border-radius:7px;font-size:14px;font-weight:800;text-align:center;font-family:inherit;color:#7c4700;background:var(--white);}
+.days-override-box input:focus{outline:none;border-color:#b07d10;}
+
+/* RESULT */
+.summary-row{display:grid;grid-template-columns:repeat(8,1fr);gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow-sm);}
+.stat-card .val{font-size:24px;font-weight:800;line-height:1;}
+.stat-card .lbl{font-size:11px;color:var(--gray-500);margin-top:4px;font-weight:500;}
+.stat-card.blue .val{color:var(--blue-vivid);}
+.stat-card.green .val{color:var(--green);}
+.stat-card.red .val{color:var(--red);}
+.stat-card.gold .val{color:#b07d10;}
+.stat-card.purple .val{color:var(--purple);}
+.stat-card.orange .val{color:var(--orange);}
+.stat-card.teal .val{color:var(--teal);}
+.stat-card.crimson .val{color:#be123c;}
+
+/* TABLE */
+.table-wrapper{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--gray-200);}
+.recap-table{border-collapse:collapse;width:100%;font-size:12px;min-width:1200px;}
+.recap-table th{background:linear-gradient(135deg,#001a4d,#003580);color:white;padding:9px 6px;text-align:center;
+  font-weight:700;font-size:11px;letter-spacing:.2px;white-space:nowrap;position:sticky;top:0;z-index:5;}
+.recap-table th.sl{left:0;z-index:10;text-align:left;padding-left:14px;min-width:185px;}
+.recap-table th.sl2{left:185px;z-index:10;min-width:76px;}
+.recap-table td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--gray-100);vertical-align:middle;}
+.recap-table td.sl{position:sticky;left:0;background:var(--white);z-index:3;text-align:left;padding-left:14px;
+  border-right:1px solid var(--gray-200);font-weight:600;font-size:12px;}
+.recap-table td.sl2{position:sticky;left:185px;background:var(--white);z-index:3;border-right:1px solid var(--gray-200);font-size:11px;}
+.recap-table tr:hover td{background:#f8faff!important;}
+.recap-table tr:hover td.sl,.recap-table tr:hover td.sl2{background:#f8faff!important;}
+
+.day-cell{width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  margin:0 auto;font-size:10px;font-weight:800;transition:transform .15s;cursor:default;}
+.day-cell:hover{transform:scale(1.2);}
+.day-cell.hadir{background:var(--green-bg);color:var(--green);}
+.day-cell.absen{background:var(--red-bg);color:var(--red);}
+.day-cell.libur-umum{background:#fef3c7;color:#d97706;}
+.day-cell.libur-jaga{background:var(--purple-bg);color:var(--purple);}
+.day-cell.lepas-piket{background:#fdf2ff;color:#9333ea;}
+
+.cell-input{width:40px;padding:3px 4px;border:1px solid var(--gray-200);border-radius:5px;font-size:11px;
+  text-align:center;font-family:inherit;background:var(--white);color:var(--gray-700);}
+.cell-input:focus{outline:none;border-color:var(--blue-vivid);background:#f0f6ff;}
+.col-total{font-weight:800;font-size:13px;}
+.col-total.hadir{color:var(--green);}
+.col-total.absen{color:var(--red);}
+.col-total.libur{color:var(--orange);}
+.col-total.tdk-lengkap{color:#be123c;}
+.col-jam{font-weight:700;font-size:11px;color:var(--teal);}
+.th-dk{background:#0f2d5a!important;}
+.row-num{font-size:11px;color:var(--gray-400);font-weight:500;}
+[data-tip]{position:relative;}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+  background:var(--gray-900);color:white;font-size:10px;white-space:nowrap;padding:4px 8px;border-radius:5px;pointer-events:none;z-index:20;}
+
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--gray-700);}
+.legend-dot{width:20px;height:20px;border-radius:4px;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.legend-dot.hadir{background:var(--green-bg);color:var(--green);}
+.legend-dot.absen{background:var(--red-bg);color:var(--red);}
+.legend-dot.libur-umum{background:#fef3c7;color:#d97706;}
+.legend-dot.libur-jaga{background:var(--purple-bg);color:var(--purple);}
+.legend-dot.lepas-piket{background:#fdf2ff;color:#9333ea;}
+
+.jam-info-box{background:var(--teal-bg);border:1px solid rgba(8,145,178,0.3);border-radius:9px;
+  padding:12px 16px;font-size:12px;color:#155e75;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;}
+.audit-info-box{background:#fff1f2;border:1px solid #fecdd3;border-radius:9px;
+  padding:12px 16px;font-size:12px;color:#9f1239;margin-bottom:14px;display:flex;align-items:flex-start;gap:10px;}
+
+/* ═══════════════════════
+   RIWAYAT
+═══════════════════════ */
+.riwayat-empty{padding:48px 24px;text-align:center;}
+.riwayat-empty .re-icon{font-size:48px;margin-bottom:14px;opacity:.5;}
+.riwayat-empty p{font-size:13px;color:var(--gray-400);max-width:360px;margin:0 auto;line-height:1.6;}
+.riwayat-list{display:flex;flex-direction:column;gap:12px;}
+.riwayat-item{background:var(--white);border:1px solid var(--gray-200);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow-sm);transition:box-shadow .2s;}
+.riwayat-item:hover{box-shadow:0 4px 16px rgba(0,0,0,0.1);}
+.riwayat-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
+  cursor:pointer;gap:16px;flex-wrap:wrap;transition:background .15s;}
+.riwayat-header:hover{background:var(--gray-50);}
+.riwayat-bulan{font-size:16px;font-weight:800;color:var(--gray-900);}
+.riwayat-meta{font-size:12px;color:var(--gray-500);margin-top:3px;}
+.riwayat-actions{display:flex;gap:8px;flex-shrink:0;}
+.riwayat-preview{border-top:1px solid var(--gray-200);background:var(--gray-50);}
+.riwayat-preview-inner{padding:16px 20px;}
+.riwayat-preview-title{font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:12px;}
+.riwayat-summary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-bottom:16px;}
+.riwayat-stat{background:var(--white);border:1px solid var(--gray-200);border-radius:9px;padding:12px;text-align:center;}
+.riwayat-stat .rv{font-size:22px;font-weight:800;color:var(--blue-vivid);}
+.riwayat-stat .rl{font-size:10px;color:var(--gray-500);margin-top:2px;}
+.riwayat-stat.green .rv{color:var(--green);}
+.riwayat-stat.red .rv{color:var(--red);}
+.riwayat-preview-table-wrap{overflow-x:auto;max-height:300px;border-radius:8px;border:1px solid var(--gray-200);}
+.rwt{border-collapse:collapse;width:100%;font-size:11px;min-width:500px;}
+.rwt th{background:linear-gradient(135deg,#001a4d,#003580);color:white;padding:8px 10px;text-align:left;font-weight:700;position:sticky;top:0;white-space:nowrap;}
+.rwt td{padding:6px 10px;border-bottom:1px solid var(--gray-100);color:var(--gray-700);}
+.rwt tr:hover td{background:#f8faff;}
+
+/* BUTTONS */
+.btn{padding:10px 22px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;border:none;
+  font-family:inherit;transition:transform .15s,box-shadow .15s,opacity .15s;
+  display:inline-flex;align-items:center;gap:8px;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--blue-vivid));color:white;box-shadow:0 3px 12px rgba(0,81,200,0.3);}
+.btn-primary:hover{box-shadow:0 6px 20px rgba(0,81,200,0.4);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+.btn-danger{background:linear-gradient(135deg,#9f1239,var(--red));color:white;}
+.btn-ghost{background:var(--gray-100);color:var(--gray-700);border:1px solid var(--gray-200);}
+.btn-ghost:hover{background:var(--gray-200);}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#f8d98c);color:#001a4d;box-shadow:0 3px 12px rgba(241,191,96,0.4);}
+.btn-gold:hover{box-shadow:0 6px 20px rgba(241,191,96,0.55);}
+.btn-sm{padding:6px 14px;font-size:12px;}
+.action-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px;}
+
+.alert{border-radius:9px;padding:12px 16px;font-size:13px;display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;}
+.alert.info{background:var(--blue-light);color:var(--blue);border:1px solid rgba(0,81,200,0.2);}
+.alert.warn{background:#fef9c3;color:#854d0e;border:1px solid #fde047;}
+.alert-icon{flex-shrink:0;font-size:16px;}
+
+.month-badge{display:inline-flex;align-items:center;gap:8px;background:var(--gold-light);
+  border:1px solid rgba(241,191,96,0.5);border-radius:8px;padding:8px 16px;font-size:13px;font-weight:700;color:#7c4700;}
+.filter-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+.filter-bar input,.filter-bar select{padding:9px 14px;border:1.5px solid var(--gray-200);border-radius:9px;
+  font-size:13px;font-family:inherit;background:white;transition:border-color .2s;}
+.filter-bar input:focus,.filter-bar select:focus{outline:none;border-color:var(--blue-vivid);}
+
+.progress-bar{height:4px;background:var(--gray-200);border-radius:100px;overflow:hidden;margin-top:12px;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue-vivid),var(--gold));transition:width .3s ease;border-radius:100px;}
+
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.section{display:none;}.section.show{display:block;}
+
+/* Toast */
+.toast-container{position:fixed;bottom:28px;right:28px;z-index:10000;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--gray-900);color:white;padding:12px 18px;border-radius:10px;font-size:13px;
+  font-weight:600;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;min-width:240px;animation:toastIn .3s ease;}
+.toast.success{background:#15803d;}.toast.error{background:#dc2626;}.toast.info{background:var(--blue-vivid);}
+@keyframes toastIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+
+/* Sidebar overlay for mobile */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:140;}
+.sidebar-overlay.show{display:block;}
+
+@media(max-width:1200px){.summary-row{grid-template-columns:repeat(4,1fr);}}
+@media(max-width:900px){
+  .summary-row{grid-template-columns:repeat(2,1fr);}
+  .cal-grid{gap:4px;}.cal-cell{padding:5px 2px;font-size:11px;min-height:34px;}.cal-day-num{font-size:12px;}
+  .main-content{padding:18px 16px 40px;margin-left:0!important;}
+  .sidebar{transform:translateX(calc(-1 * var(--sidebar-w)));}
+  .sidebar.mobile-open{transform:translateX(0);}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     LOGIN PAGE
+══════════════════════════════════ -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="login-logo">L</div>
+    <div class="login-title">
+      <h1>Sistem Rekap Absensi</h1>
+      <p>LPKA Kelas II Sungai Raya<br>Kementerian Imigrasi &amp; Pemasyarakatan</p>
+    </div>
+    <div class="login-divider"></div>
+    <div class="login-error" id="loginError">Username atau password salah.</div>
+    <label class="login-label" for="loginUser">Username</label>
+    <input type="text" class="login-input" id="loginUser" placeholder="Masukkan username..." autocomplete="username">
+    <label class="login-label" for="loginPass">Password</label>
+    <input type="password" class="login-input" id="loginPass" placeholder="Masukkan password..." autocomplete="current-password">
+    <button class="login-btn" onclick="doLogin()">Masuk →</button>
+    <div class="login-footer">
+      <div>Akses terbatas — hanya untuk operator resmi LPKA</div>
+      <div class="login-badge">🔒 v1.0 · Secure Session</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     MAIN APP (tersembunyi hingga login)
+══════════════════════════════════ -->
+<div id="appWrapper" style="display:none;">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <button class="topbar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Buka/tutup menu">☰</button>
+    <div class="topbar-brand">
+      <div class="topbar-logo">L</div>
+      <div class="topbar-title">Sistem Rekap Absensi
+        <small>LPKA Kelas II Sungai Raya</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">v1.0</div>
+      <button class="topbar-logout" onclick="doLogout()">Keluar</button>
+    </div>
+  </div>
+
+  <!-- SIDEBAR OVERLAY (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- APP LAYOUT -->
+  <div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-header-label">Navigasi Utama</div>
+      </div>
+      <div class="nav-menu">
+        <div class="nav-item active" id="nav-beranda" onclick="navigate('beranda')">
+          <span class="nav-icon">🏠</span>
+          <span class="nav-label">Beranda</span>
+        </div>
+        <div class="nav-item" id="nav-pegawai" onclick="navigate('pegawai')">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label">Data Pegawai</span>
+          <span class="nav-badge" id="navBadgePegawai">0</span>
+        </div>
+        <div class="nav-divider"></div>
+        <div class="nav-item" id="nav-rekap" onclick="navigate('rekap')">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Rekapitulasi</span>
+        </div>
+        <div class="nav-item" id="nav-riwayat" onclick="navigate('riwayat')">
+          <span class="nav-icon">🗂️</span>
+          <span class="nav-label">Riwayat</span>
+          <span class="nav-badge" id="navBadgeRiwayat" style="display:none;"></span>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-text">LPKA Kelas II Sungai Raya<br>Kementerian Imigrasi &amp; Pemasyarakatan<br><br>© 2025 · Sistem Rekap Absensi v1.0</div>
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="mainContent">
+
+      <!-- ══════════════════════════════════
+           MENU 1: BERANDA
+      ══════════════════════════════════ -->
+       <div class="page-view active" id="page-beranda">
+        <div class="page-header">
+        </div>
+        
+        <div class="beranda-hero">
+          <div class="beranda-hero-logo">L</div>
+          <div class="beranda-hero-text">
+            <h2>LPKA Kelas II Sungai Raya</h2>
+            <p>Kementerian Imigrasi &amp; Pemasyarakatan<br>Sistem Rekap Absensi Digital — Berbasis Mesin Finger Print</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><div class="icon">📌</div> Aturan Perhitungan Kehadiran per Jabatan</div>
+          <div class="rule-box">
+            <div class="rule-row">
+              <span class="rule-badge rb-staf">STAF BIASA</span>
+              <div class="rule-text">Hari kerja <strong>Senin – Sabtu</strong>. Libur pada hari <strong>Minggu</strong> dan <strong>Tanggal Merah</strong> nasional → tampil <strong style="color:#d97706;">L</strong> (Libur) pada hari tersebut.</div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-badge rb-bankam-m">BANKAM MALAM</span>
+              <div class="rule-text">Aturan Staf + <strong>Logika Malam (Overnight Shift)</strong>: jika tap masuk ≥ 18.00 dan tap pulang keesokan harinya pukul <strong>05.00–09.00</strong>, maka hari ke-2 otomatis berstatus <strong style="color:#9333ea;">LP</strong> (Lepas Piket / Hadir).</div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-badge rb-bankam-l">BANKAM LIBUR</span>
+              <div class="rule-text">Aturan Staf + <strong>Holiday Override</strong>: jika ada tap di hari yang seharusnya Libur (<strong>L</strong>), status otomatis berubah menjadi <strong>H</strong> (Hadir).</div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-badge rb-jaga">PENJAGAAN</span>
+              <div class="rule-text"><strong>Non-kalender</strong>. Ada tap = <strong>H</strong> (Hadir), Tidak ada tap = <strong style="color:#dc2626;">L</strong> (Absen). Sistem otomatis membaca pola kerja lapangan — hari shift libur/lepas piket tetap tampil <strong>L</strong>. Tidak ada kolom Regu Berapa, Centang Komandan Regu, atau Mulai Shift.</div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-badge rb-param">MULTI-TAP</span>
+              <div class="rule-text">Dari semua tap dalam satu hari: <strong>tap paling awal = Jam Masuk</strong>, <strong>tap paling akhir = Jam Keluar</strong>. Jika hanya 1 tap → status tetap <strong>H</strong> tetapi masuk daftar <em>Audit Absen Tidak Lengkap</em>. Tanpa data → <strong style="color:#dc2626;">X</strong>.</div>
+            </div>
+            <div class="rule-row">
+              <span class="rule-badge rb-jam">JAM KERJA STAF</span>
+              <div class="rule-text">Akumulasi jam standar: <strong>Senin–Kamis 7 jam</strong> · <strong>Jumat 5 jam</strong> · <strong>Sabtu 4 jam 30 menit</strong> → Total seminggu <strong>37 jam 30 menit</strong>. (Hanya untuk kategori Staf.)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="ic-icon">👥</div>
+            <div class="ic-title">Menu 2 — Data Pegawai</div>
+            <div class="ic-desc">Kelola master database pegawai. Input nama dan pilih jabatan. Data tersimpan permanen di LocalStorage browser.</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-icon">📊</div>
+            <div class="ic-title">Menu 3 — Rekapitulasi</div>
+            <div class="ic-desc">Upload file Excel absensi, proses 5 langkah, lihat hasil rekap, dan ekspor ke 4 Sheet Excel.</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-icon">🤖</div>
+            <div class="ic-title">Auto-Match Jabatan</div>
+            <div class="ic-desc">Saat upload file, nama pegawai dicocokkan otomatis dengan database. Jabatan terisi tanpa input manual.</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-icon">🗂️</div>
+            <div class="ic-title">Menu 4 — Riwayat</div>
+            <div class="ic-desc">Daftar hasil rekap bulan-bulan sebelumnya. Klik untuk pratinjau, atau unduh ulang Excel kapan saja.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════
+           MENU 2: DATA PEGAWAI
+      ══════════════════════════════════ -->
+      <div class="page-view" id="page-pegawai">
+        <div class="page-header">
+          <h1>👥 Data Pegawai</h1>
+          <p>Kelola master database pegawai. Data tersimpan otomatis di browser dan digunakan untuk auto-match saat upload absensi.</p>
+        </div>
+
+        <div class="emp-section-grid">
+          <div>
+            <div class="panel-header">
+              <div class="ph-icon">➕</div>
+              <h2>Tambah Pegawai</h2>
+            </div>
+            <div class="panel-body">
+              <div class="add-emp-form">
+                <label class="form-label">Nama Pegawai</label>
+                <input type="text" class="form-input" id="dbNamaInput" placeholder="Ketik nama lengkap..." autocomplete="off">
+                <div class="form-row">
+                  <select class="form-select" id="dbJabatanSelect">
+                    <option value="Staf Biasa">💼 Staf Biasa</option>
+                    <option value="Staf Bankam Malam">🌙 Bankam Malam</option>
+                    <option value="Staf Bankam Libur">🌅 Bankam Libur</option>
+                    <option value="Penjagaan">🛡️ Penjagaan</option>
+                  </select>
+                  <button class="btn btn-primary btn-sm" onclick="addEmpToDb()" style="flex-shrink:0;">Tambah</button>
+                </div>
+              </div>
+              <div class="emp-db-list" id="empDbList">
+                <div class="db-empty">Belum ada pegawai. Tambahkan di atas.</div>
+              </div>
+              <div class="db-count">
+                <span id="dbCountLabel">0 pegawai tersimpan</span>
+                <span class="save-indicator" id="dbSaveIndicator" style="display:none;">✓ Tersimpan</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="emp-stats-panel">
+            <div class="emp-stats-header">
+              <div class="ph-icon" style="width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:12px;">📈</div>
+              <h3>Statistik Database Pegawai</h3>
+            </div>
+            <div class="emp-stats-body">
+              <div class="emp-stats-grid">
+                <div class="emp-stat-card">
+                  <div class="esv" id="statTotal">0</div>
+                  <div class="esl">Total Pegawai</div>
+                </div>
+                <div class="emp-stat-card green">
+                  <div class="esv" id="statStaf">0</div>
+                  <div class="esl">Staf Biasa</div>
+                </div>
+                <div class="emp-stat-card orange">
+                  <div class="esv" id="statBankam">0</div>
+                  <div class="esl">Bankam (Malam+Libur)</div>
+                </div>
+                <div class="emp-stat-card purple">
+                  <div class="esv" id="statJaga">0</div>
+                  <div class="esl">Penjagaan</div>
+                </div>
+              </div>
+              <div class="alert info" style="font-size:12px;margin-bottom:0;">
+                <span class="alert-icon">💾</span>
+                <div>Data pegawai tersimpan di <strong>LocalStorage</strong> browser ini. Data tidak akan hilang setelah halaman ditutup. Pastikan menggunakan browser yang sama untuk konsistensi data.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════
+           MENU 3: REKAPITULASI
+      ══════════════════════════════════ -->
+      <div class="page-view" id="page-rekap">
+        <div class="page-header">
+          <h1>📊 Rekapitulasi Absensi</h1>
+          <p>Upload file Excel absensi mesin finger print, proses data 5 langkah, dan ekspor hasil rekap ke Excel.</p>
+        </div>
+
+        <!-- STEPS -->
+        <div class="steps">
+          <div class="step active" id="step1">
+            <div class="step-num">1</div>
+            <div class="step-info"><strong>Upload</strong><span>Data absensi</span></div>
+          </div>
+          <div class="step" id="step2">
+            <div class="step-num">2</div>
+            <div class="step-info"><strong>Konfirmasi</strong><span>Jabatan pegawai</span></div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-num">3</div>
+            <div class="step-info"><strong>Kalender</strong><span>Hari libur manual</span></div>
+          </div>
+          <div class="step" id="step4">
+            <div class="step-num">4</div>
+            <div class="step-info"><strong>Proses</strong><span>Hitung kehadiran</span></div>
+          </div>
+          <div class="step" id="step5">
+            <div class="step-num">5</div>
+            <div class="step-info"><strong>Hasil</strong><span>Lihat &amp; ekspor</span></div>
+          </div>
+        </div>
+
+        <!-- SEC 1: UPLOAD -->
+        <div class="section show" id="sec-upload">
+          <div class="card">
+            <div class="card-title"><div class="icon">📂</div> Upload Data Mentah Absensi</div>
+            <div class="alert info">
+              <span class="alert-icon">ℹ️</span>
+              <div>Upload satu atau lebih file Excel absensi. Kolom <strong>Nama, Waktu/Tanggal, Status</strong> dideteksi otomatis. Nama yang cocok dengan database akan diisi jabatan secara otomatis.</div>
+            </div>
+            <div class="upload-zone" id="uploadZone">
+              <input type="file" id="fileInput" accept=".xlsx,.xls" multiple>
+              <div class="upload-icon">📂</div>
+              <div class="upload-title">Klik atau seret file Excel ke sini</div>
+              <div class="upload-sub">Format <strong>.xlsx</strong> / <strong>.xls</strong> — bisa pilih banyak file sekaligus</div>
+              <span class="upload-hint">Data dari mesin finger print / sistem absensi</span>
+            </div>
+            <div class="file-list" id="fileList"></div>
+            <div id="autoMatchNotice" style="display:none;"></div>
+            <div id="colMapSection" style="display:none;margin-top:18px;">
+              <div style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:6px;">🔍 Hasil deteksi kolom otomatis:</div>
+              <div class="col-map-grid" id="colMapGrid"></div>
+              <div style="margin-top:12px;font-size:13px;font-weight:600;color:var(--gray-700);">📋 Preview data (10 baris pertama):</div>
+              <div class="preview-table-wrap" id="dataPreview"></div>
+            </div>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-primary" id="btnNext1" disabled onclick="goToConfig()">Lanjut ke Konfirmasi →</button>
+            <span id="fileCountBadge" style="font-size:13px;color:var(--gray-500);"></span>
+          </div>
+        </div>
+
+        <!-- SEC 2: KONFIRMASI JABATAN -->
+        <div class="section" id="sec-config">
+          <div class="card">
+            <div class="card-title"><div class="icon">✅</div> Konfirmasi Jabatan per Pegawai</div>
+            <div class="alert info">
+              <span class="alert-icon">ℹ️</span>
+              <div>Pegawai yang cocok dengan database ditandai <span style="background:#dcfce7;color:#16a34a;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:700;">Auto</span>. Periksa dan ubah jabatan jika diperlukan sebelum lanjut.</div>
+            </div>
+            <div id="employeeTypeList" style="max-height:500px;overflow-y:auto;"></div>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-ghost" onclick="setStep(1)">← Kembali ke Upload</button>
+            <button class="btn btn-primary" onclick="goToCalendar()">Lanjut ke Kalender →</button>
+          </div>
+        </div>
+
+        <!-- SEC 3: KALENDER -->
+        <div class="section" id="sec-calendar">
+          <div class="card">
+            <div class="card-title"><div class="icon">📅</div> Pengaturan Kalender &amp; Hari Libur Manual</div>
+            <div class="alert info" style="margin-bottom:14px;">
+              <span class="alert-icon">ℹ️</span>
+              <div>Klik tanggal untuk toggle <strong>Hari Libur / Hari Kerja</strong>. Minggu &amp; libur nasional sudah ditandai otomatis (kuning). Perubahan memengaruhi semua perhitungan Staf &amp; Bankam.</div>
+            </div>
+            <div class="cal-header-row">
+              <div id="calMonthTitle" style="font-size:17px;font-weight:800;color:var(--blue);"></div>
+              <div class="days-override-box">
+                <label for="totalDaysOverride">📆 Total Hari:</label>
+                <input type="number" id="totalDaysOverride" min="1" max="31" value="30"
+                  onchange="onDaysOverrideChange(this.value)" title="Ubah jumlah hari bulan ini">
+                <span style="font-size:12px;color:#b07d10;font-weight:600;">hari</span>
+              </div>
+            </div>
+            <div class="cal-legend">
+              <div class="cal-legend-item"><div class="cal-legend-dot kerja"></div> Hari Kerja</div>
+              <div class="cal-legend-item"><div class="cal-legend-dot auto-l"></div> Libur Otomatis (Minggu/Nasional)</div>
+              <div class="cal-legend-item"><div class="cal-legend-dot libur-manual"></div> Libur Manual</div>
+            </div>
+            <div id="calGrid" class="cal-grid" style="margin-top:16px;"></div>
+            <div id="calSummary" style="margin-top:14px;padding:12px 16px;background:var(--gray-50);border-radius:9px;border:1px solid var(--gray-200);font-size:13px;display:flex;gap:24px;flex-wrap:wrap;"></div>
+          </div>
+          <div class="action-bar">
+            <button class="btn btn-ghost" onclick="setStep(2)">← Kembali ke Konfirmasi</button>
+            <button class="btn btn-primary" onclick="startProcess()">⚡ Proses Rekap Sekarang</button>
+          </div>
+        </div>
+
+        <!-- SEC 4: PROCESSING -->
+        <div class="section" id="sec-process">
+          <div class="card" style="text-align:center;padding:60px 40px;">
+            <div style="font-size:56px;margin-bottom:20px;animation:spin 2s linear infinite;">⚙️</div>
+            <div style="font-size:18px;font-weight:700;margin-bottom:8px;" id="processTitle">Memproses data...</div>
+            <div style="font-size:13px;color:var(--gray-500);margin-bottom:24px;" id="processDesc">Membaca file dan menghitung kehadiran</div>
+            <div style="max-width:400px;margin:0 auto;">
+              <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+              <div style="font-size:12px;color:var(--gray-400);margin-top:8px;" id="progressText">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEC 5: RESULT -->
+        <div class="section" id="sec-result">
+          <div class="summary-row" id="summaryRow"></div>
+          <div class="card">
+            <div class="card-title"><div class="icon">📊</div> Tabel Rekap Absensi</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:16px;">
+              <div id="monthBadge"></div>
+              <div class="filter-bar" style="margin-bottom:0;">
+                <input type="text" id="searchFilter" placeholder="🔍 Cari nama pegawai..." oninput="filterTable()">
+                <select id="typeFilter" onchange="filterTable()">
+                  <option value="">Semua Jenis</option>
+                  <option value="Staf Biasa">Staf Biasa</option>
+                  <option value="Staf Bankam Malam">Bankam Malam</option>
+                  <option value="Staf Bankam Libur">Bankam Libur</option>
+                  <option value="Penjagaan">Penjagaan</option>
+                </select>
+              </div>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><div class="legend-dot hadir">H</div> Hadir</div>
+              <div class="legend-item"><div class="legend-dot absen">X</div> Tidak Hadir</div>
+              <div class="legend-item"><div class="legend-dot libur-umum">L</div> Hari Libur (Staf/Bankam)</div>
+              <div class="legend-item"><div class="legend-dot libur-jaga">L</div> Shift Libur / Tidak Tap (Penjagaan)</div>
+              <div class="legend-item"><div class="legend-dot lepas-piket">LP</div> Lepas Piket (Bankam Malam)</div>
+            </div>
+            <div class="jam-info-box">
+              <span>🕐</span>
+              <div><strong>Kolom Total Jam</strong> hanya ditampilkan untuk pegawai <strong>Staf</strong>.
+                Senin–Kamis = 7 jam/hari · Jumat = 5 jam · Sabtu = 4j 30m. Target = <strong>37j 30m/minggu</strong>.</div>
+            </div>
+            <div class="audit-info-box">
+              <span>🔎</span>
+              <div><strong>Absen Tidak Lengkap</strong>: pegawai dengan hanya 1 tap per hari. Status tetap <strong>H</strong>, detail tersedia di Sheet "Audit_Absen_Tidak_Lengkap" saat export.</div>
+            </div>
+            <div class="alert warn" style="margin-bottom:12px;">
+              <span class="alert-icon">✏️</span>
+              <div>Kolom <strong>Cuti, Sakit, DL</strong> dapat diisi langsung di tabel sebelum export. Hasil rekap otomatis tersimpan ke Riwayat saat export Excel.</div>
+            </div>
+            <div class="table-wrapper">
+              <table class="recap-table" id="recapTable">
+                <thead id="recapHead"></thead>
+                <tbody id="recapBody"></tbody>
+              </table>
+            </div>
+            <div class="action-bar" style="margin-top:24px;">
+              <button class="btn btn-ghost" onclick="setStep(3)">← Kembali ke Kalender</button>
+              <button class="btn btn-gold" onclick="exportExcel()">📥 Export Excel (4 Sheet)</button>
+              <button class="btn btn-ghost" onclick="resetApp()">🔄 Rekap Baru</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /page-rekap -->
+
+      <!-- ══════════════════════════════════
+           MENU 4: RIWAYAT
+      ══════════════════════════════════ -->
+      <div class="page-view" id="page-riwayat">
+        <div class="page-header">
+          <h1>🗂️ Riwayat Rekapitulasi</h1>
+          <p>Daftar hasil rekapitulasi yang pernah diekspor. Klik nama bulan untuk melihat pratinjau, atau unduh ulang Excel kapan saja.</p>
+        </div>
+        <div id="riwayatContainer">
+          <div class="riwayat-empty">
+            <div class="re-icon">🗂️</div>
+            <p>Belum ada riwayat rekap tersimpan. Setelah memproses dan mengekspor Excel dari menu Rekapitulasi, hasil akan tersimpan di sini secara otomatis.</p>
+          </div>
+        </div>
+      </div>
+
+    </main><!-- /main-content -->
+  </div><!-- /app-layout -->
+</div><!-- /appWrapper -->
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// SISTEM REKAP ABSENSI — LPKA Kelas II Sungai Raya v1.0
+// ═══════════════════════════════════════════════════════
+
+// ─── AUTH ─────────────────────────────────────────────
+const AUTH_CREDS = { user: 'absenlpka', pass: 'uangmakan' };
+const SESSION_KEY = 'lpka_session_v1';
+
+function checkSession() {
+  return sessionStorage.getItem(SESSION_KEY) === '1';
+}
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (u === AUTH_CREDS.user && p === AUTH_CREDS.pass) {
+    sessionStorage.setItem(SESSION_KEY, '1');
+    err.classList.remove('show');
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('appWrapper').style.display = '';
+    initApp();
+  } else {
+    err.classList.add('show');
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginPass').focus();
+  }
+}
+
+function doLogout() {
+  if (!confirm('Keluar dari sistem?')) return;
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginPass').focus(); });
+
+// ─── LIBUR NASIONAL ─────────────────────────────────────
+const LIBUR_NASIONAL = new Set([
+  '2024-01-01','2024-02-08','2024-02-09','2024-02-10',
+  '2024-03-11','2024-03-29','2024-03-31','2024-04-10','2024-04-11','2024-04-14',
+  '2024-05-01','2024-05-09','2024-05-23','2024-06-01',
+  '2024-06-17','2024-06-18','2024-08-17','2024-09-16',
+  '2024-10-14','2024-12-25','2024-12-26',
+  '2025-01-01','2025-01-27','2025-01-28','2025-01-29',
+  '2025-03-28','2025-03-29','2025-03-31','2025-04-18','2025-04-20',
+  '2025-05-01','2025-05-12','2025-05-29','2025-06-01',
+  '2025-06-06','2025-06-07','2025-08-17','2025-10-05',
+  '2025-12-25','2025-12-26',
+  '2026-01-01','2026-01-27','2026-01-28','2026-01-29',
+  '2026-03-20','2026-04-02','2026-04-03','2026-04-05','2026-04-20',
+  '2026-05-01','2026-05-14','2026-05-21','2026-06-01',
+  '2026-06-26','2026-06-27','2026-08-17','2026-09-14','2026-12-25'
+]);
+
+// Jam kerja staf per hari (menit): 0=Minggu,1=Senin..6=Sabtu
+const JAM_STAF_MENIT = [0, 7*60, 7*60, 7*60, 7*60, 5*60, 4*60+30];
+
+function isLiburNasional(d) { return LIBUR_NASIONAL.has(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`); }
+function isMinggu(d) { return d.getDay() === 0; }
+function pad(n) { return String(n).padStart(2, '0'); }
+function dateKey(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function fmtTime(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function menitKeJam(m) { if (!m) return '-'; const j = Math.floor(m/60), s = m % 60; return s > 0 ? `${j}j ${s}m` : `${j}j`; }
+function isStafType(t) { return t === 'Staf Biasa' || t === 'Staf Bankam Malam' || t === 'Staf Bankam Libur'; }
+function getTypeClass(t) {
+  return { 'Staf Biasa': 'staf-biasa', 'Staf Bankam Malam': 'bankam-malam', 'Staf Bankam Libur': 'bankam-libur', 'Penjagaan': 'penjagaan' }[t] || 'staf-biasa';
+}
+
+const MONTH_ID = ['Januari','Februari','Maret','April','Mei','Juni',
+  'Juli','Agustus','September','Oktober','November','Desember'];
+
+// ─── STATE ──────────────────────────────────────────────
+let uploadedFiles = [], rawRows = [];
+let detectedCols = { nama: null, waktu: null, status: null };
+let detectedNames = [], employeeTypes = {};
+let recapData = [], recapMonth = null, filteredRows = [];
+let isianManual = {};
+let manualLiburSet = new Set();
+let totalDaysOverride = null;
+let auditTidakLengkap = [];
+
+// ─── SIDEBAR NAVIGATION ──────────────────────────────────
+let sidebarOpen = true;
+let currentPage = 'beranda';
+const isMobile = () => window.innerWidth <= 900;
+
+function toggleSidebar() {
+  if (isMobile()) {
+    const sb = document.getElementById('sidebar');
+    const ov = document.getElementById('sidebarOverlay');
+    sb.classList.toggle('mobile-open');
+    ov.classList.toggle('show');
+  } else {
+    sidebarOpen = !sidebarOpen;
+    document.getElementById('sidebar').classList.toggle('collapsed', !sidebarOpen);
+    document.getElementById('mainContent').classList.toggle('full', !sidebarOpen);
+  }
+}
+
+function navigate(page) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.page-view').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-' + page).classList.add('active');
+  document.getElementById('page-' + page).classList.add('active');
+  currentPage = page;
+  if (isMobile()) {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  }
+  if (page === 'pegawai') { renderDbList(); updateEmpStats(); }
+  if (page === 'riwayat') { renderRiwayat(); }
+}
+
+// ─── LOCAL STORAGE — PEGAWAI ─────────────────────────────
+const DB_KEY = 'lpka_employee_db_v1';
+function loadDb() { try { const r = localStorage.getItem(DB_KEY); return r ? JSON.parse(r) : []; } catch(e) { return []; } }
+function saveDb(list) { try { localStorage.setItem(DB_KEY, JSON.stringify(list)); showSaveIndicator(); } catch(e) { toast('Gagal simpan ke LocalStorage', 'error'); } }
+function showSaveIndicator() {
+  const el = document.getElementById('dbSaveIndicator');
+  if (!el) return;
+  el.style.display = 'flex';
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.style.display = 'none'; }, 2000);
+}
+
+function updateNavBadge() {
+  const list = loadDb();
+  document.getElementById('navBadgePegawai').textContent = list.length;
+}
+
+function updateEmpStats() {
+  const list = loadDb();
+  document.getElementById('statTotal').textContent = list.length;
+  document.getElementById('statStaf').textContent = list.filter(e => e.jabatan === 'Staf Biasa').length;
+  document.getElementById('statBankam').textContent = list.filter(e => e.jabatan === 'Staf Bankam Malam' || e.jabatan === 'Staf Bankam Libur').length;
+  document.getElementById('statJaga').textContent = list.filter(e => e.jabatan === 'Penjagaan').length;
+}
+
+function renderDbList() {
+  const list = loadDb();
+  const el = document.getElementById('empDbList');
+  if (!el) return;
+  document.getElementById('dbCountLabel').textContent = `${list.length} pegawai tersimpan`;
+  if (!list.length) { el.innerHTML = '<div class="db-empty">Belum ada pegawai. Tambahkan di atas.</div>'; return; }
+  const badgeMap = {
+    'Staf Biasa': { cls: 'badge-staf', icon: '💼', label: 'Staf Biasa' },
+    'Staf Bankam Malam': { cls: 'badge-bankam-malam', icon: '🌙', label: 'Bankam Malam' },
+    'Staf Bankam Libur': { cls: 'badge-bankam-libur', icon: '🌅', label: 'Bankam Libur' },
+    'Penjagaan': { cls: 'badge-penjagaan', icon: '🛡️', label: 'Penjagaan' },
+  };
+  el.innerHTML = list.map((emp, i) => {
+    const b = badgeMap[emp.jabatan] || badgeMap['Staf Biasa'];
+    const initials = emp.nama.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    return `<div class="emp-db-item">
+      <div class="emp-db-avatar">${initials}</div>
+      <div class="emp-db-info">
+        <div class="emp-db-name">${emp.nama}</div>
+        <span class="emp-db-badge ${b.cls}">${b.icon} ${b.label}</span>
+      </div>
+      <button class="emp-db-del" onclick="delEmpFromDb(${i})" title="Hapus">✕</button>
+    </div>`;
+  }).join('');
+  updateNavBadge();
+  updateEmpStats();
+}
+
+function addEmpToDb() {
+  const nama = document.getElementById('dbNamaInput').value.trim();
+  const jabatan = document.getElementById('dbJabatanSelect').value;
+  if (!nama) { toast('Nama pegawai tidak boleh kosong', 'error'); return; }
+  const list = loadDb();
+  if (list.find(e => e.nama.toLowerCase() === nama.toLowerCase())) { toast('Nama sudah ada di database', 'error'); return; }
+  list.push({ nama, jabatan });
+  saveDb(list);
+  renderDbList();
+  document.getElementById('dbNamaInput').value = '';
+  toast(`✅ ${nama} ditambahkan ke database`, 'success');
+}
+
+function delEmpFromDb(idx) {
+  const list = loadDb();
+  const nama = list[idx]?.nama;
+  list.splice(idx, 1);
+  saveDb(list);
+  renderDbList();
+  if (nama) toast(`${nama} dihapus dari database`, 'info');
+}
+
+document.getElementById('dbNamaInput').addEventListener('keydown', e => { if (e.key === 'Enter') addEmpToDb(); });
+
+// ─── LOCAL STORAGE — RIWAYAT ─────────────────────────────
+const HISTORY_KEY = 'lpka_history_v1';
+function loadHistory() { try { const r = localStorage.getItem(HISTORY_KEY); return r ? JSON.parse(r) : {}; } catch(e) { return {}; } }
+function saveHistory(hist) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(hist)); } catch(e) { toast('Gagal menyimpan riwayat (storage penuh)', 'error'); } }
+
+function saveToHistory() {
+  if (!recapMonth || !recapData.length) return;
+  const hist = loadHistory();
+  const key = `${recapMonth.year}-${pad(recapMonth.month + 1)}`;
+  hist[key] = {
+    month: recapMonth.month,
+    year: recapMonth.year,
+    processedAt: new Date().toISOString(),
+    recapMonth: JSON.parse(JSON.stringify(recapMonth)),
+    recapData: JSON.parse(JSON.stringify(recapData)),
+    isianManual: JSON.parse(JSON.stringify(isianManual)),
+    auditTidakLengkap: JSON.parse(JSON.stringify(auditTidakLengkap)),
+  };
+  saveHistory(hist);
+  updateRiwayatBadge();
+}
+
+function updateRiwayatBadge() {
+  const hist = loadHistory();
+  const count = Object.keys(hist).length;
+  const el = document.getElementById('navBadgeRiwayat');
+  if (!el) return;
+  if (count > 0) { el.textContent = count; el.style.display = ''; }
+  else { el.style.display = 'none'; }
+}
+
+function renderRiwayat() {
+  const hist = loadHistory();
+  const keys = Object.keys(hist).sort().reverse();
+  const container = document.getElementById('riwayatContainer');
+  if (!container) return;
+  updateRiwayatBadge();
+  if (!keys.length) {
+    container.innerHTML = `<div class="riwayat-empty">
+      <div class="re-icon">🗂️</div>
+      <p>Belum ada riwayat rekap tersimpan. Setelah memproses dan mengekspor Excel dari menu Rekapitulasi, hasil akan tersimpan di sini secara otomatis.</p>
+    </div>`;
+    return;
+  }
+  container.innerHTML = `<div class="riwayat-list">${keys.map(k => {
+    const item = hist[k];
+    const mn = MONTH_ID[item.month];
+    const dt = new Date(item.processedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const empCount = item.recapData.length;
+    const tH = item.recapData.reduce((s, r) => s + r.hadir, 0);
+    const tA = item.recapData.reduce((s, r) => s + r.absen, 0);
+    return `<div class="riwayat-item" id="riwayat-${k}">
+      <div class="riwayat-header" onclick="toggleRiwayatPreview('${k}')">
+        <div class="riwayat-info">
+          <div class="riwayat-bulan">📅 ${mn} ${item.year}</div>
+          <div class="riwayat-meta">${empCount} pegawai &nbsp;·&nbsp; Total Hadir: ${tH} &nbsp;·&nbsp; Tdk Masuk: ${tA} &nbsp;·&nbsp; Diproses: ${dt}</div>
+        </div>
+        <div class="riwayat-actions">
+          <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();downloadFromHistory('${k}')">📥 Download Excel</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteHistory('${k}')">🗑️ Hapus</button>
+        </div>
+      </div>
+      <div class="riwayat-preview" id="preview-${k}" style="display:none;"></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function toggleRiwayatPreview(k) {
+  const el = document.getElementById('preview-' + k);
+  if (!el) return;
+  if (el.style.display === 'none') {
+    el.style.display = 'block';
+    if (!el.dataset.loaded) {
+      el.dataset.loaded = '1';
+      renderRiwayatPreview(k, el);
+    }
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function renderRiwayatPreview(k, el) {
+  const hist = loadHistory();
+  const item = hist[k];
+  if (!item) return;
+  const mn = MONTH_ID[item.month];
+  const tP = item.recapData.length;
+  const tH = item.recapData.reduce((s, r) => s + r.hadir, 0);
+  const tA = item.recapData.reduce((s, r) => s + r.absen, 0);
+  const tL = item.recapData.reduce((s, r) => s + r.totalLibur, 0);
+  const tTL = item.recapData.reduce((s, r) => s + r.tidakLengkap, 0);
+  const tW = item.recapData.reduce((s, r) => s + r.totalWorkDays, 0);
+  const pct = tW ? Math.round((tH / tW) * 100) : 0;
+
+  const badgeMap = {
+    'Staf Biasa': '<span style="background:#dbeafe;color:#1d4ed8;padding:2px 7px;border-radius:100px;font-size:10px;font-weight:700;">💼 Staf</span>',
+    'Staf Bankam Malam': '<span style="background:#fdf2ff;color:#9333ea;padding:2px 7px;border-radius:100px;font-size:10px;font-weight:700;">🌙 B.Malam</span>',
+    'Staf Bankam Libur': '<span style="background:#fef3c7;color:#d97706;padding:2px 7px;border-radius:100px;font-size:10px;font-weight:700;">🌅 B.Libur</span>',
+    'Penjagaan': '<span style="background:#dcfce7;color:#16a34a;padding:2px 7px;border-radius:100px;font-size:10px;font-weight:700;">🛡️ Jaga</span>',
+  };
+
+  el.innerHTML = `<div class="riwayat-preview-inner">
+    <div class="riwayat-preview-title">📋 Pratinjau Rekap — ${mn} ${item.year}</div>
+    <div class="riwayat-summary-grid">
+      <div class="riwayat-stat"><div class="rv">${tP}</div><div class="rl">Total Pegawai</div></div>
+      <div class="riwayat-stat green"><div class="rv">${tH}</div><div class="rl">Total Hadir</div></div>
+      <div class="riwayat-stat red"><div class="rv">${tA}</div><div class="rl">Tdk Masuk</div></div>
+      <div class="riwayat-stat"><div class="rv" style="color:#d97706;">${tL}</div><div class="rl">Hari Libur</div></div>
+      <div class="riwayat-stat"><div class="rv" style="color:#be123c;">${tTL}</div><div class="rl">Tdk Lengkap</div></div>
+      <div class="riwayat-stat"><div class="rv" style="color:#0051c8;font-size:18px;">${pct}%</div><div class="rl">Kehadiran</div></div>
+    </div>
+    <div class="riwayat-preview-table-wrap">
+      <table class="rwt">
+        <thead><tr>
+          <th style="width:32px;text-align:center;">No</th>
+          <th>Nama Pegawai</th>
+          <th>Jabatan</th>
+          <th style="text-align:center;">Hari Kerja</th>
+          <th style="text-align:center;color:#86efac;">Hadir</th>
+          <th style="text-align:center;color:#fca5a5;">Tdk Masuk</th>
+          <th style="text-align:center;color:#fcd34d;">Hari Libur</th>
+          <th style="text-align:center;color:#fda4af;">Tdk Lengkap</th>
+        </tr></thead>
+        <tbody>
+          ${item.recapData.map((r, i) => `<tr>
+            <td style="text-align:center;color:var(--gray-400);font-size:11px;">${i+1}</td>
+            <td style="font-weight:600;">${r.nama}</td>
+            <td>${badgeMap[r.type] || r.type}</td>
+            <td style="text-align:center;">${r.totalWorkDays}</td>
+            <td style="text-align:center;color:var(--green);font-weight:800;">${r.hadir}</td>
+            <td style="text-align:center;color:var(--red);font-weight:800;">${r.absen}</td>
+            <td style="text-align:center;color:var(--orange);font-weight:700;">${r.totalLibur}</td>
+            <td style="text-align:center;color:#be123c;font-weight:700;">${r.tidakLengkap}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function downloadFromHistory(k) {
+  const hist = loadHistory();
+  const item = hist[k];
+  if (!item) { toast('Data riwayat tidak ditemukan', 'error'); return; }
+  // Temporarily swap global state and export
+  const sr = recapData, sm = recapMonth, si = isianManual, sa = auditTidakLengkap;
+  recapData = item.recapData;
+  recapMonth = item.recapMonth;
+  isianManual = item.isianManual;
+  auditTidakLengkap = item.auditTidakLengkap;
+  exportExcel(true); // pass flag to skip saveToHistory
+  recapData = sr; recapMonth = sm; isianManual = si; auditTidakLengkap = sa;
+}
+
+function deleteHistory(k) {
+  const hist = loadHistory();
+  const item = hist[k];
+  if (!item) return;
+  const mn = MONTH_ID[item.month];
+  if (!confirm(`Hapus riwayat ${mn} ${item.year}?`)) return;
+  delete hist[k];
+  saveHistory(hist);
+  renderRiwayat();
+  toast(`Riwayat ${mn} ${item.year} dihapus`, 'info');
+}
+
+// ─── TOAST ──────────────────────────────────────────────
+function toast(msg, type = 'info', dur = 3500) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${{ info: 'ℹ️', success: '✅', error: '❌' }[type] || 'ℹ️'}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 350); }, dur);
+}
+
+// ─── STEP CONTROL ────────────────────────────────────────
+function setStep(n) {
+  ['step1','step2','step3','step4','step5'].forEach((id, i) => {
+    const sn = i + 1;
+    document.getElementById(id).className = 'step' + (sn < n ? ' done' : (sn === n ? ' active' : ''));
+  });
+  ['sec-upload','sec-config','sec-calendar','sec-process','sec-result'].forEach((id, i) => {
+    document.getElementById(id).classList.toggle('show', (i + 1) === n);
+  });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function updateProgress(pct, msg) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+  document.getElementById('processDesc').textContent = msg;
+}
+
+// ─── FILE UPLOAD ─────────────────────────────────────────
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+
+function handleFiles(files) {
+  const arr = Array.from(files).filter(f => f.name.match(/\.(xlsx|xls)$/i));
+  if (!arr.length) { toast('Format tidak didukung. Gunakan .xlsx atau .xls', 'error'); return; }
+  arr.forEach(f => { if (!uploadedFiles.find(u => u.file.name === f.name)) uploadedFiles.push({ file: f, rawData: null }); });
+  renderFileList();
+  document.getElementById('btnNext1').disabled = !uploadedFiles.length;
+  document.getElementById('fileCountBadge').textContent = uploadedFiles.length ? `${uploadedFiles.length} file dipilih` : '';
+  if (uploadedFiles.length) loadPreview(uploadedFiles[0].file);
+}
+
+async function loadPreview(file) {
+  try {
+    const data = await readExcel(file);
+    if (!data.length) return;
+    detectColumns(data);
+    showPreview(data.slice(0, 10));
+    document.getElementById('colMapSection').style.display = 'block';
+    autoMatchPreview(data);
+  } catch(e) {}
+}
+
+function autoMatchPreview(rows) {
+  const dbList = loadDb();
+  if (!dbList.length) return;
+  const nameSet = new Set();
+  rows.forEach(r => {
+    const n = getCol(r, detectedCols.nama, ['nama','name','pegawai','employee']);
+    if (n && String(n).trim()) nameSet.add(String(n).trim());
+  });
+  const names = [...nameSet];
+  const matched = names.filter(n => dbList.find(e => e.nama.toLowerCase() === n.toLowerCase()));
+  const notice = document.getElementById('autoMatchNotice');
+  if (matched.length > 0) {
+    notice.style.display = 'block';
+    notice.innerHTML = `<div class="auto-match-box"><strong>🎯 ${matched.length} pegawai cocok dengan database — jabatan akan terisi otomatis:</strong>${matched.map(n => {
+      const emp = dbList.find(e => e.nama.toLowerCase() === n.toLowerCase());
+      return `<span style="display:inline-block;margin:2px 4px;background:white;border:1px solid #86efac;border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600;">${n} (${emp.jabatan})</span>`;
+    }).join('')}</div>`;
+  } else { notice.style.display = 'none'; }
+}
+
+function detectColumns(rows) {
+  if (!rows.length) return;
+  const keys = Object.keys(rows[0]);
+  detectedCols.nama = keys.find(k => /nama|name|pegawai|employee/i.test(k)) || null;
+  detectedCols.waktu = keys.find(k => /waktu|tanggal|time|date|datetime|jam|clock/i.test(k)) || null;
+  detectedCols.status = keys.find(k => /status|keterangan|tipe|type|mode|ket/i.test(k)) || null;
+  const row = (label, icon, val) => `<div class="col-map-item"><strong>${icon} ${label}</strong><span class="${val ? 'detected' : 'not-detected'}">${val ? `"${val}"` : 'Tidak terdeteksi'}</span></div>`;
+  document.getElementById('colMapGrid').innerHTML = row('Kolom Nama','👤',detectedCols.nama) + row('Kolom Waktu/Tanggal','🕐',detectedCols.waktu) + row('Kolom Status','🔄',detectedCols.status);
+}
+
+function showPreview(rows) {
+  if (!rows || !rows.length) return;
+  const keys = Object.keys(rows[0]);
+  let html = `<table class="preview-table"><thead><tr>${keys.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach(r => { html += `<tr>${keys.map(k => `<td>${r[k] ?? ''}</td>`).join('')}</tr>`; });
+  document.getElementById('dataPreview').innerHTML = html + '</tbody></table>';
+}
+
+function renderFileList() {
+  const fl = document.getElementById('fileList'); fl.innerHTML = '';
+  uploadedFiles.forEach((u, i) => {
+    const el = document.createElement('div'); el.className = 'file-item';
+    el.innerHTML = `<div class="file-icon">📄</div><div class="file-info"><div class="file-name">${u.file.name}</div><div class="file-meta">${(u.file.size/1024).toFixed(1)} KB</div></div><div class="file-status pending">Menunggu</div><button onclick="removeFile(${i})" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--gray-400);padding:4px;">✕</button>`;
+    fl.appendChild(el);
+  });
+}
+
+function removeFile(i) {
+  uploadedFiles.splice(i, 1); renderFileList();
+  document.getElementById('btnNext1').disabled = !uploadedFiles.length;
+  document.getElementById('fileCountBadge').textContent = uploadedFiles.length ? `${uploadedFiles.length} file dipilih` : '';
+  if (!uploadedFiles.length) { document.getElementById('colMapSection').style.display = 'none'; document.getElementById('autoMatchNotice').style.display = 'none'; }
+}
+
+// ─── READ EXCEL ──────────────────────────────────────────
+function readExcel(file) {
+  return new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: true, cellText: false });
+        const all = [];
+        wb.SheetNames.forEach(sn => all.push(...XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '', raw: true })));
+        res(all);
+      } catch(err) { rej(err); }
+    };
+    reader.onerror = () => rej(new Error('Gagal membaca file'));
+    reader.readAsBinaryString(file);
+  });
+}
+
+// ─── PARSE DATETIME ──────────────────────────────────────
+function parseDateTime(val) {
+  if (!val && val !== 0) return null;
+  if (val instanceof Date && !isNaN(val)) return new Date(val);
+  if (typeof val === 'number') {
+    try { const d = XLSX.SSF.parse_date_code(val); if (d) return new Date(d.y, d.m-1, d.d, d.H||0, d.M||0, d.S||0); } catch(e) {}
+    return null;
+  }
+  const s = String(val).trim(); if (!s) return null;
+  let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) { const [,dd,mm,yy,hh='0',mi='0'] = m; const yr = +yy < 100 ? 2000+(+yy) : +yy; return new Date(yr, +mm-1, +dd, +hh, +mi, 0); }
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) { const [,yr,mm,dd,hh='0',mi='0'] = m; return new Date(+yr, +mm-1, +dd, +hh, +mi, 0); }
+  const d = new Date(s); return isNaN(d) ? null : d;
+}
+
+function getCol(row, preferred, fallbacks = []) {
+  if (preferred && row[preferred] !== undefined && row[preferred] !== '') return row[preferred];
+  const keys = Object.keys(row);
+  for (const fb of fallbacks) { const k = keys.find(k => k.toLowerCase().includes(fb)); if (k && row[k] !== undefined && row[k] !== '') return row[k]; }
+  return null;
+}
+
+// ─── GO TO CONFIG (Step 2) ───────────────────────────────
+async function goToConfig() {
+  setStep(2); rawRows = [];
+  for (const u of uploadedFiles) {
+    try { const data = await readExcel(u.file); u.rawData = data; rawRows.push(...data); }
+    catch(e) { toast(`Gagal membaca ${u.file.name}`, 'error'); }
+  }
+  if (!rawRows.length) { toast('Tidak ada data', 'error'); return; }
+  detectColumns(rawRows);
+  const nameSet = new Set();
+  rawRows.forEach(r => {
+    const n = getCol(r, detectedCols.nama, ['nama','name','pegawai','employee']);
+    if (n && String(n).trim()) nameSet.add(String(n).trim());
+  });
+  detectedNames = [...nameSet].sort();
+
+  // Auto-match dari database
+  const dbList = loadDb();
+  let autoCount = 0;
+  detectedNames.forEach(n => {
+    const dbEmp = dbList.find(e => e.nama.toLowerCase() === n.toLowerCase());
+    if (dbEmp) { employeeTypes[n] = dbEmp.jabatan; autoCount++; }
+    else { if (!employeeTypes[n]) employeeTypes[n] = 'Staf Biasa'; }
+  });
+
+  // Render confirm list
+  const listEl = document.getElementById('employeeTypeList');
+  listEl.innerHTML = detectedNames.map(n => {
+    const isAuto = !!dbList.find(e => e.nama.toLowerCase() === n.toLowerCase());
+    const tc = getTypeClass(employeeTypes[n]);
+    const opts = [
+      ['Staf Biasa','💼 Staf Biasa'],
+      ['Staf Bankam Malam','🌙 Bankam Malam'],
+      ['Staf Bankam Libur','🌅 Bankam Libur'],
+      ['Penjagaan','🛡️ Penjagaan'],
+    ].map(([v, l]) => `<option value="${v}" ${employeeTypes[n]===v?'selected':''}>${l}</option>`).join('');
+    return `<div class="confirm-row ${isAuto ? 'auto-matched' : ''}">
+      <div style="flex:1;font-size:13px;font-weight:600;color:var(--gray-900);">${isAuto ? '<span style="background:#dcfce7;color:#16a34a;padding:1px 7px;border-radius:5px;font-size:10px;font-weight:700;margin-right:6px;">Auto</span>' : ''}${n}</div>
+      <select class="type-select ${tc}" onchange="employeeTypes['${n}']=this.value;this.className='type-select '+getTypeClass(this.value)">${opts}</select>
+    </div>`;
+  }).join('');
+
+  if (autoCount > 0) toast(`✅ ${autoCount} dari ${detectedNames.length} pegawai cocok dengan database`, 'success');
+}
+
+// ─── GO TO CALENDAR (Step 3) ─────────────────────────────
+function goToCalendar() {
+  // Detect month from data
+  const dateFreq = {};
+  rawRows.forEach(r => {
+    const waktu = getCol(r, detectedCols.waktu, ['waktu','tanggal','time','date','datetime','jam','clock']);
+    if (!waktu) return;
+    const dt = parseDateTime(waktu);
+    if (!dt || isNaN(dt)) return;
+    const k = `${dt.getFullYear()}-${dt.getMonth()}`;
+    dateFreq[k] = (dateFreq[k] || 0) + 1;
+  });
+  if (!Object.keys(dateFreq).length) { toast('Tidak dapat mendeteksi bulan dari data. Pastikan kolom Waktu terdeteksi.', 'error'); return; }
+  const topKey = Object.entries(dateFreq).sort((a, b) => b[1] - a[1])[0][0];
+  const [yr, mo] = topKey.split('-').map(Number);
+  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+  recapMonth = { year: yr, month: mo, daysInMonth };
+  manualLiburSet = new Set();
+  totalDaysOverride = null;
+  document.getElementById('totalDaysOverride').value = daysInMonth;
+  renderCalendar();
+  setStep(3);
+}
+
+// ─── CALENDAR ────────────────────────────────────────────
+function onDaysOverrideChange(val) {
+  const v = parseInt(val) || recapMonth.daysInMonth;
+  const clamped = Math.min(31, Math.max(1, v));
+  totalDaysOverride = (clamped === recapMonth.daysInMonth) ? null : clamped;
+  document.getElementById('totalDaysOverride').value = clamped;
+  renderCalendar();
+}
+
+function getEffectiveDays() { return totalDaysOverride !== null ? totalDaysOverride : recapMonth.daysInMonth; }
+function isAutoLibur(dt) { return isMinggu(dt) || isLiburNasional(dt); }
+
+function renderCalendar() {
+  if (!recapMonth) return;
+  const { year: yr, month: mo, daysInMonth: natural } = recapMonth;
+  const days = getEffectiveDays();
+  document.getElementById('calMonthTitle').textContent = `📅 ${MONTH_ID[mo]} ${yr}`;
+  const dayNames = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+  let html = '';
+  dayNames.forEach((dn, i) => { html += `<div class="cal-day-header${i === 0 || i === 6 ? ' weekend' : ''}">${dn}</div>`; });
+  const firstDay = new Date(yr, mo, 1).getDay();
+  for (let b = 0; b < firstDay; b++) html += `<div class="cal-cell empty"></div>`;
+  for (let d = 1; d <= 31; d++) {
+    if (d > days && d <= natural) { html += `<div class="cal-cell empty" style="background:var(--gray-100);opacity:.4;"><div class="cal-day-num" style="color:var(--gray-300);">${d}</div></div>`; continue; }
+    if (d > days) break;
+    const dt = new Date(yr, mo, d);
+    const dk = dateKey(dt);
+    const isAuto = isAutoLibur(dt);
+    const isManual = manualLiburSet.has(dk);
+    let cls = 'cal-cell'; let subLabel = '';
+    if (isManual) { cls += ' libur'; subLabel = 'Libur'; }
+    else if (isAuto) { cls += ' auto-libur'; subLabel = 'Otomatis'; }
+    html += `<div class="${cls}" onclick="toggleLibur('${dk}')" title="Klik untuk toggle"><div class="cal-day-num">${d}</div>${subLabel ? `<div class="cal-day-sub">${subLabel}</div>` : ''}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  updateCalSummary();
+}
+
+function toggleLibur(dk) {
+  if (manualLiburSet.has(dk)) manualLiburSet.delete(dk); else manualLiburSet.add(dk);
+  renderCalendar();
+}
+
+function updateCalSummary() {
+  const days = getEffectiveDays();
+  let workDays = 0, liburDays = 0;
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(recapMonth.year, recapMonth.month, d);
+    const dk = dateKey(dt);
+    if (manualLiburSet.has(dk) || isAutoLibur(dt)) liburDays++; else workDays++;
+  }
+  document.getElementById('calSummary').innerHTML = `
+    <span style="font-weight:700;color:var(--blue-vivid);">📆 Total Hari: <strong>${days}</strong></span>
+    <span style="font-weight:700;color:var(--green);">✅ Hari Kerja: <strong>${workDays}</strong></span>
+    <span style="font-weight:700;color:var(--red);">🔴 Hari Libur: <strong>${liburDays}</strong></span>
+    <span style="font-size:12px;color:var(--gray-500);">Klik tanggal untuk toggle. Kuning = otomatis. Merah = aktif libur.</span>`;
+}
+
+// ─── PROCESS (Step 4→5) ──────────────────────────────────
+async function startProcess() {
+  setStep(4); updateProgress(10, 'Membaca data...'); await sleep(60);
+
+  const allTaps = {};
+  rawRows.forEach(row => {
+    const nama = getCol(row, detectedCols.nama, ['nama','name','pegawai','employee']);
+    const waktu = getCol(row, detectedCols.waktu, ['waktu','tanggal','time','date','datetime','jam','clock']);
+    if (!nama || !waktu) return;
+    const dt = parseDateTime(waktu);
+    if (!dt || isNaN(dt)) return;
+    const nk = String(nama).trim();
+    const dk = dateKey(dt);
+    if (!allTaps[nk]) allTaps[nk] = {};
+    if (!allTaps[nk][dk]) allTaps[nk][dk] = [];
+    allTaps[nk][dk].push(dt);
+  });
+
+  updateProgress(45, 'Menerapkan pengaturan kalender...'); await sleep(50);
+  if (totalDaysOverride !== null) recapMonth.daysInMonth = totalDaysOverride;
+  updateProgress(70, 'Menghitung kehadiran...'); await sleep(80);
+
+  recapData = []; auditTidakLengkap = [];
+
+  detectedNames.forEach((nama, idx) => {
+    const type = employeeTypes[nama] || 'Staf Biasa';
+    const tapsPerDay = allTaps[nama] || {};
+    const attendance = {};
+
+    // Bankam Malam: pra-hitung Lepas Piket (overnight ≥18:00 → 05:00–09:00 besok)
+    const lepasPiketSet = new Set();
+    if (type === 'Staf Bankam Malam') {
+      for (let d = 1; d <= recapMonth.daysInMonth; d++) {
+        const dk1 = dateKey(new Date(recapMonth.year, recapMonth.month, d));
+        const tapD1 = (tapsPerDay[dk1] || []).slice().sort((a, b) => a - b);
+        if (!tapD1.length) continue;
+        const lastTap = tapD1[tapD1.length - 1];
+        const lastMin = lastTap.getHours() * 60 + lastTap.getMinutes();
+        if (lastMin >= 18 * 60) {
+          const d2 = d + 1; if (d2 > recapMonth.daysInMonth) continue;
+          const dk2 = dateKey(new Date(recapMonth.year, recapMonth.month, d2));
+          const tapD2 = (tapsPerDay[dk2] || []).slice().sort((a, b) => a - b);
+          if (!tapD2.length) continue;
+          const firstMin = tapD2[0].getHours() * 60 + tapD2[0].getMinutes();
+          // 05:00–09:00 (sesuai spesifikasi)
+          if (firstMin >= 5 * 60 && firstMin <= 9 * 60) lepasPiketSet.add(dk2);
+        }
+      }
+    }
+
+    for (let d = 1; d <= recapMonth.daysInMonth; d++) {
+      const dt = new Date(recapMonth.year, recapMonth.month, d);
+      const dk = dateKey(dt);
+      const isManualLibur = manualLiburSet.has(dk);
+      const isAutoL = isAutoLibur(dt);
+      let isLiburHariIni = false, isShiftLibur = false, isLepasPiket = false;
+
+      if (type === 'Penjagaan') {
+        isLiburHariIni = false; isShiftLibur = false;
+      } else {
+        isLiburHariIni = isManualLibur || isAutoL;
+        if (type === 'Staf Bankam Malam' && lepasPiketSet.has(dk)) isLepasPiket = true;
+      }
+
+      const sorted = (tapsPerDay[dk] || []).slice().sort((a, b) => a - b);
+      let hadir = false, tidakLengkap = false, tapKet = '';
+      let jamMasuk = '-', jamKeluar = '-', durMenit = 0;
+
+      if (isLepasPiket) {
+        hadir = false;
+      } else if (type === 'Penjagaan') {
+        if (sorted.length > 0) {
+          hadir = true;
+          if (sorted.length === 1) { tidakLengkap = true; tapKet = 'Hanya 1 Tap'; jamMasuk = fmtTime(sorted[0]); jamKeluar = '-'; durMenit = 0; }
+          else { jamMasuk = fmtTime(sorted[0]); jamKeluar = fmtTime(sorted[sorted.length-1]); durMenit = Math.max(0, Math.round((sorted[sorted.length-1] - sorted[0]) / 60000)); }
+        } else { hadir = false; isShiftLibur = true; }
+      } else if (type === 'Staf Bankam Libur') {
+        if (sorted.length > 0) {
+          hadir = true;
+          if (sorted.length === 1) { tidakLengkap = true; tapKet = 'Hanya 1 Tap'; jamMasuk = fmtTime(sorted[0]); jamKeluar = '-'; durMenit = 0; }
+          else { jamMasuk = fmtTime(sorted[0]); jamKeluar = fmtTime(sorted[sorted.length-1]); durMenit = Math.max(0, Math.round((sorted[sorted.length-1] - sorted[0]) / 60000)); }
+          if (isLiburHariIni) isLiburHariIni = false; // override: hadir di hari libur = H
+        } else { hadir = false; }
+      } else {
+        // Staf Biasa & Bankam Malam non-LP
+        if (sorted.length === 0) { hadir = false; }
+        else if (sorted.length === 1) { hadir = true; tidakLengkap = true; tapKet = 'Hanya 1 Tap'; jamMasuk = fmtTime(sorted[0]); jamKeluar = '-'; durMenit = 0; }
+        else { hadir = true; jamMasuk = fmtTime(sorted[0]); jamKeluar = fmtTime(sorted[sorted.length-1]); durMenit = Math.max(0, Math.round((sorted[sorted.length-1] - sorted[0]) / 60000)); }
+      }
+
+      if (hadir && tidakLengkap && !isLiburHariIni && !isShiftLibur && !isLepasPiket) {
+        auditTidakLengkap.push({
+          nama,
+          tanggal: `${pad(d)}/${pad(recapMonth.month+1)}/${recapMonth.year}`,
+          hari: ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][dt.getDay()],
+          keterangan: tapKet, jamMasuk
+        });
+      }
+
+      const jamStandarMenit = (isStafType(type) && !isLiburHariIni && !isLepasPiket) ? JAM_STAF_MENIT[dt.getDay()] : 0;
+      attendance[d] = { hadir, tidakLengkap, tapKet, jamMasuk, jamKeluar, durMenit, jamStandarMenit,
+        isLibur: isLiburHariIni, isShiftLibur, isLepasPiket,
+        isWorkday: !isLiburHariIni && !isShiftLibur && !isLepasPiket, dayOfWeek: dt.getDay() };
+    }
+
+    let hadirCount = 0, absenCount = 0, totalWorkDays = 0, totalLibur = 0;
+    let totalJamAktualMenit = 0, totalJamStandarMenit = 0, tidakLengkapCount = 0, lepasPiketCount = 0;
+    for (let d = 1; d <= recapMonth.daysInMonth; d++) {
+      const a = attendance[d];
+      if (a.isLepasPiket) { lepasPiketCount++; totalLibur++; }
+      else if (a.isLibur || a.isShiftLibur) totalLibur++;
+      if (a.isWorkday) {
+        totalWorkDays++;
+        if (a.hadir) { hadirCount++; if (a.tidakLengkap) tidakLengkapCount++; if (isStafType(type)) { totalJamAktualMenit += a.durMenit; totalJamStandarMenit += a.jamStandarMenit; } }
+        else absenCount++;
+      }
+    }
+
+    if (!isianManual[nama]) isianManual[nama] = { cuti: 0, sakit: 0, dl: 0 };
+    recapData.push({ no: idx+1, nama, type, attendance, hadir: hadirCount, absen: absenCount, totalWorkDays, totalLibur, totalJamAktualMenit, totalJamStandarMenit, tidakLengkap: tidakLengkapCount, lepasPiket: lepasPiketCount });
+  });
+
+  updateProgress(100, 'Selesai!'); await sleep(400);
+  renderResult(); setStep(5);
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────
+function renderResult() {
+  filteredRows = [...recapData];
+  document.getElementById('monthBadge').innerHTML = `<div class="month-badge">📅 ${MONTH_ID[recapMonth.month]} ${recapMonth.year}</div>`;
+  const tP = recapData.length;
+  const tH = recapData.reduce((s, r) => s + r.hadir, 0);
+  const tA = recapData.reduce((s, r) => s + r.absen, 0);
+  const tW = recapData.reduce((s, r) => s + r.totalWorkDays, 0);
+  const tL = recapData.reduce((s, r) => s + r.totalLibur, 0);
+  const tTL = recapData.reduce((s, r) => s + r.tidakLengkap, 0);
+  const pct = tW ? Math.round((tH / tW) * 100) : 0;
+  const totJamMin = recapData.filter(r => isStafType(r.type)).reduce((s, r) => s + r.totalJamAktualMenit, 0);
+  document.getElementById('summaryRow').innerHTML = `
+    <div class="stat-card blue"><div class="val">${tP}</div><div class="lbl">Total Pegawai</div></div>
+    <div class="stat-card green"><div class="val">${tH}</div><div class="lbl">Total Hari Hadir</div></div>
+    <div class="stat-card red"><div class="val">${tA}</div><div class="lbl">Tdk Masuk</div></div>
+    <div class="stat-card orange"><div class="val">${tL}</div><div class="lbl">Total Hari Libur</div></div>
+    <div class="stat-card purple"><div class="val">${tW}</div><div class="lbl">Total Hari Kerja</div></div>
+    <div class="stat-card gold"><div class="val">${pct}%</div><div class="lbl">Rata-rata Kehadiran</div></div>
+    <div class="stat-card crimson"><div class="val">${tTL}</div><div class="lbl">Absen Tdk Lengkap</div></div>
+    <div class="stat-card teal"><div class="val" style="font-size:18px;">${menitKeJam(totJamMin)}</div><div class="lbl">Total Jam Staf</div></div>`;
+  buildTable();
+}
+
+// ─── BUILD TABLE ─────────────────────────────────────────
+function buildTable() {
+  const days = recapMonth.daysInMonth;
+  const rows = filteredRows;
+  const dayNames = ['Mg','Sn','Sl','Rb','Km','Jm','Sb'];
+  let thDays = '';
+  for (let d = 1; d <= days; d++) {
+    const dt = new Date(recapMonth.year, recapMonth.month, d);
+    const isWe = manualLiburSet.has(dateKey(dt)) || isAutoLibur(dt);
+    thDays += `<th style="${isWe ? 'background:#1e3a5f;opacity:.75' : ''}" data-tip="${dayNames[dt.getDay()]}">${d}</th>`;
+  }
+  document.getElementById('recapHead').innerHTML = `<tr>
+    <th class="sl">Nama Pegawai</th>
+    <th class="sl2">Jabatan</th>
+    ${thDays}
+    <th class="th-dk" style="min-width:55px;">Hari Kerja</th>
+    <th class="th-dk" style="min-width:50px;background:#7f1d1d;">Tdk Masuk</th>
+    <th class="th-dk" style="min-width:50px;background:#14532d;">Hadir</th>
+    <th class="th-dk" style="min-width:60px;background:#78350f;">Hari Libur</th>
+    <th class="th-dk" style="min-width:72px;background:#9f1239;">Absen Tdk Lengkap</th>
+    <th class="th-dk" style="min-width:55px;background:#3b0764;">Cuti</th>
+    <th class="th-dk" style="min-width:55px;background:#134e4a;">Sakit</th>
+    <th class="th-dk" style="min-width:55px;background:#1e3a8a;">DL</th>
+    <th class="th-dk" style="min-width:72px;background:#164e63;">Total Jam</th>
+  </tr>`;
+
+  const badgeMap = {
+    'Staf Biasa': `<span style="background:#dbeafe;color:#1d4ed8;padding:3px 8px;border-radius:100px;font-size:10px;font-weight:700;">💼 Staf Biasa</span>`,
+    'Staf Bankam Malam': `<span style="background:#fdf2ff;color:#9333ea;padding:3px 8px;border-radius:100px;font-size:10px;font-weight:700;">🌙 Bankam Malam</span>`,
+    'Staf Bankam Libur': `<span style="background:#fef3c7;color:#d97706;padding:3px 8px;border-radius:100px;font-size:10px;font-weight:700;">🌅 Bankam Libur</span>`,
+    'Penjagaan': `<span style="background:#dcfce7;color:#16a34a;padding:3px 8px;border-radius:100px;font-size:10px;font-weight:700;">🛡️ Penjagaan</span>`,
+  };
+
+  let html = '';
+  rows.forEach((r, i) => {
+    const realIdx = recapData.indexOf(r);
+    let tds = '';
+    for (let d = 1; d <= days; d++) {
+      const a = r.attendance[d];
+      let cls = '', sym = '', tip = '';
+      if (a.isLepasPiket) { cls = 'lepas-piket'; sym = 'LP'; tip = 'Lepas Piket (Bankam Malam — overnight)'; }
+      else if (a.isLibur) { cls = 'libur-umum'; sym = 'L'; tip = 'Hari Libur (Minggu/Nasional)'; }
+      else if (a.isShiftLibur) { cls = 'libur-jaga'; sym = 'L'; tip = 'Tidak Tap / Shift Libur (Penjagaan)'; }
+      else if (a.hadir) {
+        cls = 'hadir'; sym = 'H';
+        tip = a.tidakLengkap
+          ? `⚠️ ${a.tapKet} | ${a.jamMasuk !== '-' ? 'Masuk: '+a.jamMasuk : ''}`
+          : `Masuk: ${a.jamMasuk} | Keluar: ${a.jamKeluar}`;
+      } else {
+        if (r.type === 'Penjagaan') { cls = 'libur-jaga'; sym = 'L'; tip = 'Tidak ada tap (Penjagaan)'; }
+        else { cls = 'absen'; sym = 'X'; tip = 'Tidak Hadir'; }
+      }
+      tds += `<td><div class="day-cell ${cls}" data-tip="${tip.trim()}">${sym}</div></td>`;
+    }
+    const typeBadge = badgeMap[r.type] || badgeMap['Staf Biasa'];
+    const im = isianManual[r.nama] || { cuti: 0, sakit: 0, dl: 0 };
+    const jamCell = isStafType(r.type)
+      ? `<span class="col-jam" data-tip="Standar: ${menitKeJam(r.totalJamStandarMenit)}">${menitKeJam(r.totalJamAktualMenit)}</span>`
+      : `<span style="font-size:11px;color:var(--gray-300);">—</span>`;
+    const tdkLengkapCell = r.tidakLengkap > 0
+      ? `<span class="col-total tdk-lengkap" data-tip="${r.tidakLengkap} hari absen tidak lengkap">${r.tidakLengkap}</span>`
+      : `<span style="font-size:12px;color:var(--gray-400);">0</span>`;
+    html += `<tr>
+      <td class="sl"><span class="row-num">${i+1}. </span>${r.nama}</td>
+      <td class="sl2">${typeBadge}</td>
+      ${tds}
+      <td><span class="col-total" style="color:var(--gray-700);">${r.totalWorkDays}</span></td>
+      <td><span class="col-total absen">${r.absen}</span></td>
+      <td><span class="col-total hadir">${r.hadir}</span></td>
+      <td><span class="col-total libur">${r.totalLibur}</span></td>
+      <td>${tdkLengkapCell}</td>
+      <td><input class="cell-input" type="number" min="0" value="${im.cuti}" onchange="setIsian(${realIdx},'cuti',this.value)"></td>
+      <td><input class="cell-input" type="number" min="0" value="${im.sakit}" onchange="setIsian(${realIdx},'sakit',this.value)"></td>
+      <td><input class="cell-input" type="number" min="0" value="${im.dl}" onchange="setIsian(${realIdx},'dl',this.value)"></td>
+      <td>${jamCell}</td>
+    </tr>`;
+  });
+  document.getElementById('recapBody').innerHTML = html || '<tr><td colspan="100" style="padding:40px;text-align:center;color:var(--gray-400);">Tidak ada data</td></tr>';
+}
+
+function setIsian(idx, field, val) {
+  const nama = recapData[idx].nama;
+  if (!isianManual[nama]) isianManual[nama] = { cuti: 0, sakit: 0, dl: 0 };
+  isianManual[nama][field] = parseInt(val) || 0;
+}
+
+function filterTable() {
+  const q = document.getElementById('searchFilter').value.toLowerCase();
+  const tpe = document.getElementById('typeFilter').value;
+  filteredRows = recapData.filter(r => r.nama.toLowerCase().includes(q) && (!tpe || r.type === tpe));
+  buildTable();
+}
+
+// ─── EXPORT EXCEL (4 SHEET) ──────────────────────────────
+function exportExcel(fromHistory = false) {
+  if (!recapMonth || !recapData.length) { toast('Tidak ada data untuk diekspor', 'error'); return; }
+  const days = recapMonth.daysInMonth;
+  const MN = MONTH_ID[recapMonth.month];
+  const wb = XLSX.utils.book_new();
+  const dayFull = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+
+  // Helper: cell teks agar jam tidak diformat sebagai angka Excel
+  function txtCell(val) { return { v: (val === null || val === undefined || val === '') ? '-' : String(val), t: 's' }; }
+
+  // ── SHEET 1: Rekap Bulanan ──
+  const h1 = ['No','Nama Pegawai','Jabatan'];
+  for (let d = 1; d <= days; d++) h1.push(String(d));
+  h1.push('Hari Kerja','Tdk Masuk','Hadir','Hari Libur','Absen Tdk Lengkap','Cuti','Sakit','DL','Total Jam');
+  const wsData = [h1];
+  recapData.forEach((r, i) => {
+    const row = [i+1, r.nama, r.type];
+    for (let d = 1; d <= days; d++) {
+      const a = r.attendance[d];
+      if (a.isLepasPiket) row.push('LP');
+      else if (a.isLibur || a.isShiftLibur) row.push('L');
+      else if (a.hadir) row.push('H');
+      else if (r.type === 'Penjagaan') row.push('L');
+      else row.push('X');
+    }
+    const im = isianManual[r.nama] || { cuti: 0, sakit: 0, dl: 0 };
+    const totalJamStr = isStafType(r.type) ? menitKeJam(r.totalJamAktualMenit) : '-';
+    row.push(r.totalWorkDays, r.absen, r.hadir, r.totalLibur, r.tidakLengkap, im.cuti, im.sakit, im.dl, totalJamStr);
+    wsData.push(row);
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(wsData);
+  ws1['!cols'] = [{ wch:5 },{ wch:26 },{ wch:18 },...Array(days).fill({ wch:4 }),{ wch:10 },{ wch:10 },{ wch:8 },{ wch:10 },{ wch:16 },{ wch:7 },{ wch:7 },{ wch:7 },{ wch:11 }];
+  const r1range = XLSX.utils.decode_range(ws1['!ref']);
+  for (let C = r1range.s.c; C <= r1range.e.c; C++) {
+    const addr = XLSX.utils.encode_cell({ r:0, c:C });
+    if (!ws1[addr]) continue;
+    ws1[addr].s = { fill:{ fgColor:{ rgb:'003580' } }, font:{ bold:true, color:{ rgb:'FFFFFF' }, sz:10 }, alignment:{ horizontal:'center', vertical:'center' } };
+  }
+  for (let R = 1; R <= recapData.length; R++) {
+    const r = recapData[R-1];
+    for (let D = 0; D < days; D++) {
+      const d = D + 1;
+      const addr = XLSX.utils.encode_cell({ r:R, c:D+3 });
+      if (!ws1[addr]) continue;
+      const a = r.attendance[d];
+      let fillRgb = 'FFFFFF', fontRgb = '333333';
+      if (a.isLepasPiket) { fillRgb = 'FDF2FF'; fontRgb = '9333EA'; }
+      else if (a.isLibur || a.isShiftLibur) { fillRgb = 'FEF3C7'; fontRgb = 'D97706'; }
+      else if (a.hadir) { if (a.tidakLengkap) { fillRgb = 'DBEAFE'; fontRgb = '1D4ED8'; } else { fillRgb = 'DCFCE7'; fontRgb = '166534'; } }
+      else { if (r.type === 'Penjagaan') { fillRgb = 'EDE9FE'; fontRgb = '7C3AED'; } else { fillRgb = 'FEE2E2'; fontRgb = 'DC2626'; } }
+      ws1[addr].s = { fill:{ fgColor:{ rgb:fillRgb } }, font:{ bold:true, color:{ rgb:fontRgb }, sz:9 }, alignment:{ horizontal:'center' } };
+    }
+  }
+  XLSX.utils.book_append_sheet(wb, ws1, `Rekap ${MN} ${recapMonth.year}`);
+
+  // ── SHEET 2: Detail Jam ──
+  const det = [
+    ['DETAIL JAM ABSENSI PEGAWAI — LPKA Kelas II Sungai Raya'],
+    [`Bulan: ${MN} ${recapMonth.year}`], [''],
+    ['No','Nama','Jabatan','Tanggal','Hari','Jam Masuk','Jam Keluar','Durasi','Status','Keterangan']
+  ];
+  recapData.forEach((r, i) => {
+    for (let d = 1; d <= days; d++) {
+      const a = r.attendance[d];
+      const dt = new Date(recapMonth.year, recapMonth.month, d);
+      const tglStr = `${pad(d)}/${pad(recapMonth.month+1)}/${recapMonth.year}`;
+      let ket = 'Tidak Hadir';
+      if (a.isLepasPiket) ket = 'Lepas Piket (Bankam Malam Overnight)';
+      else if (a.isLibur) ket = 'Libur Nasional/Minggu';
+      else if (a.isShiftLibur) ket = 'Tidak Tap / Shift Libur';
+      else if (a.hadir) ket = 'Hadir';
+      const tapKet = a.hadir ? (a.tidakLengkap ? a.tapKet : 'Lengkap') : '-';
+      // Jam Masuk dan Keluar sebagai string teks agar tidak menjadi angka 00.00 di Excel
+      const jamMasukVal = (a.hadir && a.jamMasuk && a.jamMasuk !== '-') ? a.jamMasuk : '-';
+      const jamKeluarVal = (a.hadir && a.jamKeluar && a.jamKeluar !== '-') ? a.jamKeluar : '-';
+      const durasiVal = (a.hadir && a.durMenit > 0) ? menitKeJam(a.durMenit) : '-';
+      det.push([
+        i+1, r.nama, r.type,
+        { v: tglStr, t: 's' }, { v: dayFull[dt.getDay()], t: 's' },
+        txtCell(jamMasukVal), txtCell(jamKeluarVal),
+        { v: durasiVal, t: 's' }, { v: ket, t: 's' }, { v: tapKet, t: 's' }
+      ]);
+    }
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(det);
+  ws2['!cols'] = [{ wch:5 },{ wch:26 },{ wch:18 },{ wch:14 },{ wch:10 },{ wch:10 },{ wch:10 },{ wch:10 },{ wch:30 },{ wch:24 }];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Detail Jam');
+
+  // ── SHEET 3: Ringkasan ──
+  const sum = [
+    ['RINGKASAN REKAP ABSENSI PEGAWAI — LPKA Kelas II Sungai Raya'],
+    [`Bulan: ${MN} ${recapMonth.year}`], [''],
+    ['No','Nama','Jabatan','Hari Kerja','Hadir','Tdk Masuk','Hari Libur','Lepas Piket','Absen Tdk Lengkap','Cuti','Sakit','DL','Total Jam Aktual','Jam Standar','% Kehadiran']
+  ];
+  recapData.forEach((r, i) => {
+    const im = isianManual[r.nama] || { cuti: 0, sakit: 0, dl: 0 };
+    const pct = r.totalWorkDays ? ((r.hadir / r.totalWorkDays) * 100).toFixed(1) + '%' : '0%';
+    const jamAkt = isStafType(r.type) ? menitKeJam(r.totalJamAktualMenit) : '-';
+    const jamStd = isStafType(r.type) ? menitKeJam(r.totalJamStandarMenit) : '-';
+    sum.push([i+1, r.nama, r.type, r.totalWorkDays, r.hadir, r.absen, r.totalLibur, r.lepasPiket||0, r.tidakLengkap, im.cuti, im.sakit, im.dl, jamAkt, jamStd, pct]);
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(sum);
+  ws3['!cols'] = [{ wch:5 },{ wch:26 },{ wch:18 },{ wch:11 },{ wch:8 },{ wch:10 },{ wch:11 },{ wch:11 },{ wch:18 },{ wch:7 },{ wch:7 },{ wch:7 },{ wch:14 },{ wch:13 },{ wch:12 }];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Ringkasan');
+
+  // ── SHEET 4: Audit Absen Tidak Lengkap ──
+  const aud = [
+    ['AUDIT ABSEN TIDAK LENGKAP — LPKA Kelas II Sungai Raya'],
+    [`Bulan: ${MN} ${recapMonth.year}`],
+    ['Keterangan: Pegawai yang hanya melakukan 1x tap dalam satu hari (lupa absen masuk ATAU lupa absen keluar).'],
+    ['Status kehadiran tetap dihitung H (Hadir) pada rekap utama.'], [''],
+    ['No','Nama Pegawai','Jabatan','Tanggal','Hari','Jam Tap Tercatat','Keterangan']
+  ];
+  if (auditTidakLengkap.length === 0) {
+    aud.push(['','— Tidak ada data absen tidak lengkap pada periode ini —','','','','','']);
+  } else {
+    auditTidakLengkap.forEach((a, i) => {
+      aud.push([i+1, a.nama, (recapData.find(r => r.nama === a.nama)||{}).type||'-', { v:a.tanggal, t:'s' }, { v:a.hari, t:'s' }, txtCell(a.jamMasuk), { v:a.keterangan, t:'s' }]);
+    });
+  }
+  const ws4 = XLSX.utils.aoa_to_sheet(aud);
+  ws4['!cols'] = [{ wch:5 },{ wch:30 },{ wch:18 },{ wch:14 },{ wch:10 },{ wch:16 },{ wch:36 }];
+  const r4range = XLSX.utils.decode_range(ws4['!ref']);
+  for (let C = 0; C <= 6; C++) {
+    const addr = XLSX.utils.encode_cell({ r:5, c:C });
+    if (!ws4[addr]) continue;
+    ws4[addr].s = { fill:{ fgColor:{ rgb:'9F1239' } }, font:{ bold:true, color:{ rgb:'FFFFFF' }, sz:10 }, alignment:{ horizontal:'center', vertical:'center' } };
+  }
+  for (let R = 6; R <= r4range.e.r; R++) {
+    const addrJam = XLSX.utils.encode_cell({ r:R, c:5 });
+    if (ws4[addrJam]) { ws4[addrJam].t = 's'; }
+    const isEven = (R - 6) % 2 === 0;
+    for (let C = 0; C <= 6; C++) {
+      const a = XLSX.utils.encode_cell({ r:R, c:C });
+      if (!ws4[a]) continue;
+      ws4[a].s = { fill:{ fgColor:{ rgb: isEven ? 'FFF1F2' : 'FFFFFF' } }, font:{ color:{ rgb: C === 6 ? '9F1239' : '1F2937' }, sz:10 }, alignment:{ horizontal: C === 0 ? 'center' : 'left', vertical:'center' } };
+    }
+  }
+  for (let rr = 0; rr < 4; rr++) {
+    const addr = XLSX.utils.encode_cell({ r:rr, c:0 });
+    if (!ws4[addr]) continue;
+    if (rr === 0) ws4[addr].s = { font:{ bold:true, color:{ rgb:'9F1239' }, sz:13 } };
+    else ws4[addr].s = { font:{ color:{ rgb:'64748B' }, sz:10, italic:true } };
+  }
+  XLSX.utils.book_append_sheet(wb, ws4, 'Audit_Absen_Tidak_Lengkap');
+
+  XLSX.writeFile(wb, `Rekap_Absensi_${MN}_${recapMonth.year}_v1.0.xlsx`, { bookType:'xlsx', type:'binary', cellStyles:true });
+  toast(`✅ File Excel (4 sheet) berhasil diunduh! Audit: ${auditTidakLengkap.length} entri`, 'success');
+
+  // Simpan ke riwayat (hanya jika bukan dari riwayat)
+  if (!fromHistory) {
+    saveToHistory();
+    toast('💾 Hasil rekap tersimpan ke Riwayat', 'success', 2500);
+  }
+}
+
+// ─── RESET ────────────────────────────────────────────────
+function resetApp() {
+  uploadedFiles = []; rawRows = [];
+  detectedCols = { nama:null, waktu:null, status:null };
+  detectedNames = []; employeeTypes = {};
+  recapData = []; recapMonth = null; filteredRows = []; isianManual = {};
+  manualLiburSet = new Set(); totalDaysOverride = null;
+  auditTidakLengkap = [];
+  document.getElementById('fileList').innerHTML = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('btnNext1').disabled = true;
+  document.getElementById('fileCountBadge').textContent = '';
+  document.getElementById('colMapSection').style.display = 'none';
+  document.getElementById('autoMatchNotice').style.display = 'none';
+  setStep(1);
+  toast('Siap untuk rekap baru', 'info');
+}
+
+// ─── INIT APP ─────────────────────────────────────────────
+function initApp() {
+  renderDbList();
+  updateNavBadge();
+  updateEmpStats();
+  updateRiwayatBadge();
+}
+
+// ─── ENTRY POINT ──────────────────────────────────────────
+if (checkSession()) {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appWrapper').style.display = '';
+  initApp();
+}
+</script>
+</body>
+</html>
